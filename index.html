@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="데일리 플래너"/>
+<meta name="theme-color" content="#FBFAFF"/>
+<meta name="description" content="하루를 가볍게 정리하는 데일리 플래너"/>
+<title>데일리 플래너 ✓</title>
+<link rel="manifest" href="./manifest.json"/>
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"/>
+<link rel="stylesheet" href="./styles.css"/>
+</head>
+<body>
+<div id="app">
+  <header class="hdr">
+    <div class="brand">
+      <h1>데일리 플래너</h1>
+      <span class="hdr-sub" id="hdrSub">2026.12</span>
+    </div>
+    <div class="hdr-right">
+      <button class="today-btn" id="btnToday" data-act="today">오늘</button>
+      <button class="icb bell" id="btnBell" data-act="open-push" aria-label="알림 설정"></button>
+      <button class="icb" data-act="open-search" aria-label="검색"></button>
+      <button class="icb" data-act="open-more" aria-label="더보기"></button>
+    </div>
+  </header>
+
+  <div class="weekbar" id="weekbar"></div>
+
+  <div class="day-head" id="dayHead"></div>
+
+  <main class="scroll" id="list"></main>
+</div>
+
+<div id="modals"></div>
+<div id="toast"></div>
+
+<script src="./push-config.js"></script>
+<script src="./app.js" defer></script>
+</body>
+</html>

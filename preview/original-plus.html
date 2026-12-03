@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"/>
+<title>데일리 플래너 · 원본 + 개선 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --lav:#B8AEEF;--sky:#94C8EE;--lav2:#A49FE4;--sky2:#7AB8E6;
+  --bg:#ffffff;--card:#ffffff;--ink:#1A1630;--ink2:#3D3860;--ink3:#7A7598;
+  --line:#ECEAF8;--danger:#C069A0;
+  --grad:linear-gradient(135deg,#CBC2F7,#A8D4F0);
+  --grad2:linear-gradient(135deg,#A49FE4,#7AB8E6);
+  --r:12px;
+}
+html,body{background:#F3F2F8;font-family:'Outfit',sans-serif;height:100%;}
+#root{max-width:390px;min-height:100vh;background:var(--bg);margin:0 auto;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(26,22,48,.06);}
+
+/* 헤더 */
+.hdr{padding:14px 18px 6px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.hdr-title{font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.3px}
+.hdr-right{display:flex;gap:6px;align-items:center}
+.hdr-sub{font-size:11px;color:var(--ink3);font-family:monospace}
+.today-pill{border:1px solid var(--line);background:#F7F6FD;color:var(--lav2);font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;font-family:'Outfit',sans-serif;cursor:pointer;}
+.icb{background:none;border:none;cursor:pointer;padding:6px;border-radius:9px;display:flex;color:var(--lav2);font-size:15px;align-items:center;justify-content:center;}
+
+/* W-A 요일바 */
+.week-bar{background:#F7F6FD;border-radius:18px;margin:0 12px 8px;padding:10px 8px;display:flex;align-items:center;gap:2px;flex-shrink:0}
+.wnav{background:none;border:none;cursor:pointer;color:var(--ink3);padding:4px;display:flex;flex-shrink:0;font-size:14px;}
+.day-tabs{display:flex;flex:1;gap:2px}
+.dtab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 1px;cursor:pointer;border-radius:12px}
+.dtab .dw{font-size:10px;font-weight:600;color:var(--ink3)}
+.dtab .dn-wrap{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;position:relative}
+.dtab .dn{font-size:15px;font-weight:600;color:var(--ink2)}
+.dtab.sel .dn-wrap{background:var(--grad);box-shadow:0 3px 10px rgba(180,158,239,.4)}
+.dtab.sel .dn{font-weight:700;color:#3A3065;font-size:16px}
+.dtab.sel .dw{color:var(--lav2);font-weight:700}
+.dtab .ddot-wrap{height:7px;display:flex;align-items:flex-start;justify-content:center}
+.dtab .ddot{width:4.5px;height:4.5px;border-radius:50%;background:var(--lav2);margin-top:3px}
+.dtab .ddot.done{background:#5FC49D}
+.dtab.sel .ddot{background:rgba(58,48,101,.55)}
+.cal-icb{background:none;border:none;cursor:pointer;color:var(--lav2);padding:4px 4px 4px 6px;display:flex;flex-shrink:0;font-size:15px;}
+
+/* 툴바 */
+.toolbar{display:flex;align-items:center;justify-content:space-between;padding:4px 18px 8px;flex-shrink:0}
+.date-lbl{font-size:16px;font-weight:600;color:var(--ink)}
+.t-actions{display:flex;gap:5px}
+.pill{border:1.5px solid var(--line);background:var(--bg);color:var(--ink2);font-size:12px;padding:6px 11px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:3px;font-family:'Outfit',sans-serif;font-weight:600}
+.pill.add{background:var(--grad2);color:#fff;border-color:transparent}
+
+/* 본문 */
+.list-scroll{flex:1;padding:0 18px 24px;}
+.sec-lbl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink3);margin:12px 0 5px;}
+.sec-lbl.imp .sec-badge{background:#EDE8FB;color:#7B5CC0}
+.sec-lbl .sec-badge{background:#DFF0FB;color:#3A7EB5;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+
+.row-body{padding:8px 4px 8px 6px;display:flex;align-items:center;gap:8px;}
+.drag-h{color:#D0CCE6;font-size:13px;letter-spacing:-1px;}
+.circle{width:19px;height:19px;border-radius:5px;border:1.5px solid #C8C4E8;background:none;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;}
+.circle.done{background:var(--grad2);border-color:transparent}
+.todo-txt{font-size:15.5px;font-weight:500;color:var(--ink);line-height:1.35;flex:1;}
+.todo-txt.done-txt{color:var(--ink3);text-decoration:line-through;}
+.hl-yellow{background:#FEF9D7;border-radius:4px;padding:1px 4px;}
+.hl-sky{background:#E3F4FD;border-radius:4px;padding:1px 4px;}
+.badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;}
+.badge-sky{background:#DFF0FB;color:#3A7EB5}
+.badge-lav{background:#EDE8FB;color:#7458B8}
+.user-divider{display:flex;align-items:center;gap:8px;padding:6px 2px;}
+.user-divider-line{flex:1;height:1px;background:#D8D5E8}
+
+.memo-lbl{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--sky2);margin:18px 0 6px;}
+.memo-item{padding:8px 11px;background:#F4F2FD;border-radius:10px}
+.memo-item-title{font-size:13.5px;font-weight:600;color:var(--ink)}
+.memo-item-body{font-size:12.5px;color:var(--ink2);line-height:1.45;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="hdr">
+    <div class="hdr-title">데일리 플래너</div>
+    <div class="hdr-right">
+      <span class="hdr-sub">2026.12</span>
+      <button class="today-pill">오늘</button>
+      <button class="icb" title="알림 설정">🔔</button>
+      <button class="icb" title="검색">🔍</button>
+      <button class="icb" title="메뉴">⋮</button>
+    </div>
+  </div>
+
+  <div class="week-bar">
+    <button class="wnav">‹</button>
+    <div class="day-tabs">
+      <div class="dtab"><span class="dw">일</span><div class="dn-wrap"><span class="dn">29</span></div><div class="ddot-wrap"></div></div>
+      <div class="dtab"><span class="dw">월</span><div class="dn-wrap"><span class="dn">30</span></div><div class="ddot-wrap"><span class="ddot done"></span></div></div>
+      <div class="dtab"><span class="dw">화</span><div class="dn-wrap"><span class="dn">1</span></div><div class="ddot-wrap"><span class="ddot"></span></div></div>
+      <div class="dtab"><span class="dw">수</span><div class="dn-wrap"><span class="dn">2</span></div><div class="ddot-wrap"><span class="ddot"></span></div></div>
+      <div class="dtab sel"><span class="dw">목</span><div class="dn-wrap"><span class="dn">3</span></div><div class="ddot-wrap"><span class="ddot"></span></div></div>
+      <div class="dtab"><span class="dw">금</span><div class="dn-wrap"><span class="dn">4</span></div><div class="ddot-wrap"></div></div>
+      <div class="dtab"><span class="dw">토</span><div class="dn-wrap"><span class="dn">5</span></div><div class="ddot-wrap"></div></div>
+    </div>
+    <button class="wnav">›</button>
+    <button class="cal-icb">📅</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="date-lbl">12월 3일 (목)</div>
+    <div class="t-actions">
+      <button class="pill">선택이동</button>
+      <button class="pill">구분선</button>
+      <button class="pill add">+ 추가</button>
+    </div>
+  </div>
+
+  <div class="list-scroll">
+    <div class="sec-lbl imp"><span class="sec-badge">☆ 중요한 일 · 1</span></div>
+    <div class="row-body">
+      <span class="drag-h">⋮⋮</span>
+      <div class="circle"></div>
+      <div class="todo-txt"><span class="hl-yellow">병원 예약 전화하기</span></div>
+      <span class="badge badge-sky">🔔 10:30</span>
+    </div>
+
+    <div class="sec-lbl"><span class="sec-badge">할 일 · 3</span></div>
+    <div class="row-body">
+      <span class="drag-h">⋮⋮</span>
+      <div class="circle done">✓</div>
+      <div class="todo-txt done-txt">아기 분유 180ml 먹이기</div>
+    </div>
+    <div class="user-divider"><span class="drag-h">⋮⋮</span><div class="user-divider-line"></div></div>
+    <div class="row-body">
+      <span class="drag-h">⋮⋮</span>
+      <div class="circle"></div>
+      <div class="todo-txt">분리수거 내놓기</div>
+      <span class="badge badge-lav">↻ 매주</span>
+    </div>
+    <div class="row-body">
+      <span class="drag-h">⋮⋮</span>
+      <div class="circle"></div>
+      <div class="todo-txt"><span class="hl-sky">아기 기저귀 사기</span></div>
+    </div>
+
+    <div class="memo-lbl"><span>📋 메모</span><span style="font-size:12px;font-weight:600;">+ 추가</span></div>
+    <div class="memo-item">
+      <div class="memo-item-title">오늘 메모</div>
+      <div class="memo-item-body">저녁에 남편이랑 장보기 목록 정리<br>아기 수면 시간 기록해 두기</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

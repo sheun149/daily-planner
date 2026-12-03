@@ -126,7 +126,7 @@
   /* ───────────── week / header ───────────── */
   function renderHeader() {
     const d = parseKey(state.selDate);
-    els.hdrSub.textContent = `${d.getFullYear()}.${pad(d.getMonth() + 1)} · ${WD[d.getDay()]}요일`;
+    els.hdrSub.textContent = `${d.getFullYear()}.${pad(d.getMonth() + 1)}`;
     const isToday = state.selDate === todayKey();
     els.btnToday.classList.toggle('is-today', isToday);
     els.btnBell.classList.toggle('on', !!state.pushSub);
@@ -317,7 +317,7 @@
     }
     if (imp.length && norm.length) html += `<div class="sec-gap"></div>`;
     if (norm.length) {
-      html += `<div class="sec"><span class="sec-badge" style="background:#F1EFFA;color:#6B5FB0">${icon('list', 11, 2)}할 일 목록</span><span class="cnt">${norm.filter(t => t.type !== 'divider').length}</span></div><div class="rows" data-sec="norm">`;
+      html += `<div class="sec"><span class="sec-badge">${icon('list', 11, 2)}할 일</span><span class="cnt">${norm.filter(t => t.type !== 'divider').length}</span></div><div class="rows" data-sec="norm">`;
       html += norm.map(t => t.type === 'divider' ? dividerRow(t) : todoRow(t, 'norm')).join('');
       html += `</div>`;
     }
@@ -805,7 +805,7 @@
       <button class="row-btn" data-act="open-data"><div class="ico" style="background:#DFF0FB">${icon('cloud', 19)}</div>
         <div class="rb-t"><span class="rb-title">데이터 백업</span><span class="rb-desc">JSON으로 내보내기 · 불러오기</span></div></button>
       <button class="row-btn" data-act="open-push"><div class="ico" style="background:#E4F6EC">${icon('bell', 19)}</div>
-        <div class="rb-t"><span class="rb-title">🔔 알림 설정</span><span class="rb-desc">${state.pushSub ? '아이폰 푸시 연결됨' : '정시 푸시 알림 연결하기'}</span></div></button>
+        <div class="rb-t"><span class="rb-title">알림 설정</span><span class="rb-desc">${state.pushSub ? '아이폰 푸시 연결됨' : '정시 푸시 알림 연결하기'}</span></div></button>
       <div class="divider-line"></div>
       <button class="row-btn" data-act="install"><div class="ico" style="background:#F2F0FB">${icon('share', 19)}</div>
         <div class="rb-t"><span class="rb-title">홈 화면에 추가</span><span class="rb-desc">아이폰 Safari → 공유 → 홈 화면에 추가</span></div></button>
@@ -837,7 +837,7 @@
       <div class="push-card">
         <div class="push-top">${icon('bell', 17)}<span class="push-title">아이폰 푸시 알림</span>${status}</div>
         <p class="push-desc">앱을 닫아 두어도 알림 시간에 맞춰 알려드려요. 홈 화면에 추가한 앱에서만 켤 수 있어요.</p>
-        <button class="push-btn${on ? ' off' : ''}" data-act="${on ? 'push-off' : 'push-on'}">${on ? '연결 해제' : '🔔 아이폰 푸시 알림 연결'}</button>
+        <button class="push-btn${on ? ' off' : ''}" data-act="${on ? 'push-off' : 'push-on'}">${on ? '연결 해제' : '아이폰 푸시 알림 연결'}</button>
         ${on ? `<button class="push-btn off" data-act="push-test" style="margin-top:7px">테스트 알림 보내기</button>` : ''}
         <div class="hint">권한: ${perm === 'granted' ? '허용됨' : perm === 'denied' ? '차단됨 (설정에서 알림 허용 필요)' : '아직 허용 안 함'} · ${supported ? '이 브라우저 지원됨' : '이 브라우저는 푸시 미지원'}</div>
         ${state.pushMsg && state.pushMsg.area !== 'sb' ? msg : ''}

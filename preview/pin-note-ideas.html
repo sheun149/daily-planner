@@ -60,6 +60,7 @@
   .pc-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:750;color:#6C55B4;
     background:var(--lav-soft);border-radius:999px;padding:3px 8px;letter-spacing:-.2px;white-space:nowrap}
   .pc-keep{font-size:9.5px;font-weight:700;color:#B0A8C8;white-space:nowrap}
+  .toast{z-index:90}
   .pc-acts{margin-left:auto;display:flex;align-items:center;gap:2px;flex-shrink:0}
   .pc-edit{font-size:10.5px;font-weight:700;color:var(--ink3);padding:3px 7px;border-radius:7px;background:#fff;border:1px solid var(--line)}
   .pc-edit:active{background:var(--soft)}
@@ -162,9 +163,9 @@
   };
 
   var DESCS = {
-    1: '요일바 아래 1줄 띠 · 공간 거의 0 · 눌러서 편집',
+    1: '요일바 바로 아래 1줄 · 자리 거의 안 씀 · 눌러서 편집',
     2: '할 일 위 접기·펼치기 카드 · 스크롤해도 위에 고정',
-    3: '메모 위 "매일 고정" 카드 · 오늘 메모와 핀으로 구분'
+    3: '메모 위 ‘매일 고정’ 카드 · 오늘 메모와 핀으로 구분'
   };
 
   var state = { v: 1, day: 'd3', folded: false, draft: '' };
@@ -262,7 +263,6 @@
       '<div class="pin-card' + (state.folded ? ' folded' : '') + '" id="pinCard">' +
         '<div class="pc-top">' +
           '<span class="pc-badge">📌 매일의 다짐</span>' +
-          '<span class="pc-keep">매일</span>' +
           '<span class="pc-acts">' +
             '<button class="pc-edit" type="button" data-a="edit">수정</button>' +
             '<button class="pc-fold" type="button" data-a="fold" aria-label="접기/펼치기">' + CHEV_DOWN + '</button>' +
@@ -314,11 +314,12 @@
 
   function renderSheet(){
     var ov = document.getElementById('ov');
+    var title = state.v === 3 ? '📌 매일 고정' : '📌 매일의 다짐';
     ov.innerHTML = '<div class="overlay" id="overlay">' +
       '<div class="sheet" id="sheet">' +
         '<div class="sheet-grab"></div>' +
         '<div class="sheet-head">' +
-          '<div><div class="sheet-title">📌 매일의 다짐</div>' +
+          '<div><div class="sheet-title">' + title + '</div>' +
           '<div class="sheet-sub">날짜가 바뀌어도 이 내용은 그대로 남아요</div></div>' +
           '<button class="x-btn" type="button" data-a="close" aria-label="닫기">✕</button>' +
         '</div>' +
@@ -328,7 +329,7 @@
           '<button class="pin-chip" type="button" data-a="sample" data-t="지금 이 순간에 집중하기">지금 이 순간에 집중하기</button>' +
           '<button class="pin-chip" type="button" data-a="sample" data-t="하루 10분은 나를 위해">하루 10분은 나를 위해</button>' +
         '</div>' +
-        '<div class="sheet-info"><b>📌 고정</b>하면 이 칸은 날짜를 넘겨도 똑같이 보여요. ‘오늘 점검’ 없이 늘 위에 떠 있는 문장 한 줄.</div>' +
+        '<div class="sheet-info"><b>📌 고정</b>하면 이 내용은 날짜를 넘겨도 그대로 남아요. 할 일과 메모는 날마다 바뀌어도, 이 문장은 늘 같은 자리에 떠 있게요.</div>' +
         '<div class="add-foot"><button class="g-btn" type="button" data-a="close">취소</button>' +
         '<button class="p-btn" type="button" data-a="save">저장</button></div>' +
       '</div></div>';
@@ -339,6 +340,8 @@
   }
 
   function openSheet(){
+    var t = document.querySelector('.toast');
+    if (t) t.remove();
     state.draft = pin().text;
     renderSheet();
   }

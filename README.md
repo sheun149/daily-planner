@@ -34,20 +34,22 @@ supabase/functions/push-dispatch/index.ts  정시 발송 Edge Function (초안)
 
 1. **VAPID 키**: `push-config.js`의 `vapidPublicKey`는 공개키입니다.
    비공개키는 이 저장소에 절대 넣지 않습니다. (로컬 보관: `downloads/daily-planner-vapid.json`)
-2. **테이블**: Supabase SQL Editor에서 `supabase/schema.sql` 실행 → `public.planner_push_jobs` 생성
-3. **앱 설정**: 앱 → 🔔 알림 설정 → Supabase 프로젝트 URL과 **Legacy anon key**(`eyJ...`) 입력 → 저장
-   - URL 기본값: `https://oagkbgwttywmkyiilxnw.supabase.co`
-   - 키는 브라우저 localStorage(`dp_settings`)에만 저장됩니다.
+2. **테이블**: Supabase SQL Editor에서 `supabase/schema.sql` 실행 → `public.planner_push_jobs` + RPC 3종 + 1분 cron
+3. **앱 설정**: `push-config.js`에 Supabase URL과 **Legacy anon key**(`eyJ...`)가 들어 있어 앱이 자동으로 연결됩니다.
+   (따로 입력할 값 없음. 앱 → 🔔 알림 설정의 Supabase 카드에 `저장됨`으로 보입니다.)
+   - anon key는 브라우저 공개용 키이고, 서버 쪽에서 표 직접 권한을 막아 두어 구독 정보는 읽히지 않습니다.
+   - 예약 저장·취소는 `planner_upsert_job` · `planner_delete_job` · `planner_delete_jobs_by_endpoint` RPC로만 합니다.
+     (anon에게 SELECT를 주면 `ON CONFLICT` upsert는 되지만, 그 순간 구독 endpoint·keys가 공개됩니다.)
 4. **아이폰**: Safari 공유 → **홈 화면에 추가** → 홈 화면 아이콘으로 열기 → 🔔 알림 설정 → `아이폰 푸시 알림 연결`
    (일반 Safari 탭에서는 iOS가 푸시를 허용하지 않아 안내 문구가 뜹니다.)
-5. **발송 서버**: Edge Function `push-dispatch` 배포 후 1분 주기 cron 등록
-   - 환경변수: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
-   - `verify_jwt = false`로 두고 cron/Scheduler에서 호출합니다.
+5. **발송 서버**: Edge Function `push-dispatch` 배포 후 1분 주기 cron 등록 (둘 다 2026-12-04 적용 완료)
+   - 환경변수: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (Supabase가 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY`는 자동 주입)
+   - `verify_jwt = false`로 두고 `pg_cron` + `pg_net`이 `net.http_post`로 호출합니다.
    - due(`fire_at <= now`, `sent = false`) 작업을 보내고 `sent = true`, 404/410이면 row 삭제
 
-앱은 알림 시간이 지정된 할 일을 저장할 때 `planner_push_jobs`에
-`todo_id, endpoint, subscription, title, fire_at, sent`를 upsert 합니다.
-완료·삭제·시간 변경 시 해당 job을 갱신하거나 지웁니다.
+앱은 알림 시간이 지정된 할 일을 저장할 때 `planner_upsert_job` RPC로
+`todo_id, endpoint, subscription, title, fire_at`을 upsert 합니다.
+완료·삭제·시간 변경 시 `planner_delete_job` / `planner_delete_jobs_by_endpoint`로 지웁니다.
 
 ## 배포
 

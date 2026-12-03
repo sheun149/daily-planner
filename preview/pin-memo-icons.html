@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>데일리 플래너 — 매일 고정·메모 아이콘 3종</title>
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* ── 미리보기 크롬 ── */
+  body{background:#EFEDF7}
+  .pv{height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto;width:100%}
+  .pv-bar{flex-shrink:0;background:#fff;border-bottom:1px solid #ECEAF8;padding:7px 12px 8px;display:flex;flex-direction:column;gap:6px;z-index:20}
+  .pv-tabs{display:flex;gap:6px}
+  .pv-tab{flex:1;min-width:0;height:30px;border-radius:9px;background:var(--soft);color:var(--ink3);
+    font-size:11.5px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;justify-content:center;gap:4px;
+    white-space:nowrap;transition:background .16s,color .16s,box-shadow .16s}
+  .pv-tab b{font-weight:800;font-size:10.5px;opacity:.7}
+  .pv-tab.on{background:var(--grad2);color:#fff;box-shadow:0 3px 10px rgba(180,158,239,.3)}
+  .pv-tab.on b{opacity:1}
+  .pv-tab:active{transform:scale(.98)}
+  .pv-sub{display:flex;align-items:center;gap:8px}
+  .pv-desc{flex:1;min-width:0;font-size:10.5px;font-weight:650;color:var(--ink3);letter-spacing:-.1px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pv-demo{flex-shrink:0;height:22px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:#fff;
+    color:#7458B8;font-size:10px;font-weight:750;white-space:nowrap}
+  .pv-demo:active{background:var(--lav-soft)}
+  /* 확대 비교 띠 */
+  .pv-zoom{display:flex;align-items:center;gap:8px;height:26px;background:#FBFAFE;border:1px solid #F2EFFB;
+    border-radius:9px;padding:0 8px;overflow:hidden}
+  .zoom-cap{font-size:8.5px;font-weight:750;color:#BDB8D2;letter-spacing:.06em;flex-shrink:0}
+  .zoom-cell{flex:1 1 0;min-width:0;display:flex;align-items:center;height:26px;overflow:hidden}
+  .zoom-cell + .zoom-cell{border-left:1px solid #EDEAF7;padding-left:9px}
+  .zoom-wrap{display:flex;align-items:center;transform:scale(1.3);transform-origin:left center;white-space:nowrap}
+  .zoom-wrap .pin-lbl,.zoom-wrap .memo-lbl{margin:0}
+  .phone{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;
+    background:var(--bg);overflow:hidden;overflow-x:hidden;width:100%;max-width:520px;margin:0 auto}
+
+  /* ── compact-rows 간격 그대로 ── */
+  .hdr{padding:10px 18px 4px}
+  .weekbar{margin:0 12px 6px;padding:8px 8px}
+  .day-head{padding:2px 18px 6px}
+  .sec{margin:8px 0 4px}
+  .sec-gap{height:6px}
+  .rows{gap:1px}
+  .row{padding:3.5px 2px 3.5px 0;min-height:30px}
+  .grip{height:24px}
+  .copy{height:24px}
+  .memo-lbl{margin:12px 0 6px}
+
+  /* ── 매일 고정 박스 : 3-1 라벤더 단색 ── */
+  .pin-block{margin:16px 0 2px}
+  .pin-head{display:flex;align-items:center;gap:5px;margin-bottom:6px}
+  .pin-lbl{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;
+    color:#7B6EE0;letter-spacing:-.25px;white-space:nowrap}
+  .pin-lbl svg{display:block;flex-shrink:0}
+  .pin-edit{margin-left:auto;font-size:11px;font-weight:700;color:#8B7DC8;
+    padding:4px 8px;border-radius:7px;letter-spacing:-.1px}
+  .pin-edit:active{background:var(--soft)}
+  .pin-box{border-radius:11px;padding:10px 12px 11px;min-height:47px;
+    font-size:13px;line-height:1.55;color:var(--ink2);white-space:pre-wrap;word-break:break-word;
+    letter-spacing:-.15px;cursor:pointer;transition:box-shadow .16s,transform .12s;
+    background:#F4F2FD;box-shadow:inset 0 0 0 1px rgba(140,120,220,.045)}
+  .pin-box:active{transform:scale(.995)}
+
+  .only-today{display:inline-flex;align-items:center;font-size:9px;font-weight:750;color:#9A94B8;background:#fff;
+    border:1px solid #E9E5F5;border-radius:999px;padding:1.5px 6px;margin-left:5px;vertical-align:1px}
+
+  /* ══ 1안 · 미니멀 라인 SVG ══ */
+  .ic1{width:15px;height:15px;stroke:currentColor;stroke-width:1.9;fill:none;
+    stroke-linecap:round;stroke-linejoin:round;transform:translateY(-.5px)}
+  .pin-lbl.l1{color:#7B6EE0}
+  .memo-lbl.l1{color:#7AB8E6}
+  .memo-lbl.l1 svg{display:block;flex-shrink:0}
+  .memo-lbl.l1 .txt{letter-spacing:-.25px}
+
+  /* ══ 2안 · 은은한 파스텔 알약 배지 ══ */
+  .pill-lbl{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:750;
+    padding:4px 11px 4px 9px;border-radius:999px;letter-spacing:-.15px;white-space:nowrap}
+  .pill-lbl svg{display:block;flex-shrink:0}
+  .pill-lbl.lav{background:var(--lav-soft);color:#7B5CC0}
+  .pill-lbl.sky{background:var(--sky-soft);color:#3A7EB5}
+  .pin-lbl.p2{font-size:12px;font-weight:750}
+  .pin-head.p2{gap:0}
+  .pin-head.p2 .pin-lbl{color:#7458B8}
+  .pin-head.p2 .pin-edit{padding:5px 9px}
+  .memo-lbl.l2{gap:0}
+  .memo-lbl.l2 .add{margin-left:auto}
+
+  /* ══ 3안 · 컬러 도트/바 ══ */
+  .pin-lbl.l3{color:#3D3860;font-size:13px;font-weight:750;gap:7px}
+  .pin-lbl.l3 .dot{width:6px;height:6px;border-radius:50%;background:#7B6EE0;flex-shrink:0;
+    box-shadow:0 0 0 2.5px rgba(123,110,224,.12)}
+  .memo-lbl.l3{color:#3D3860;font-weight:750;font-size:13px;gap:7px}
+  .memo-lbl.l3 .bar{width:3px;height:12px;border-radius:999px;background:#7AB8E6;flex-shrink:0}
+  .pin-head.p3 .pin-edit{color:#9A94B8}
+  .memo-lbl.l3 .add{color:#7AB8E6}
+
+  /* ── 편집 시트 ── */
+  .sheet-t-ic{display:inline-flex;align-items:center;gap:6px}
+  .sheet-t-ic .ic1{width:16px;height:16px;color:#7B6EE0;transform:none}
+  .pin-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+  .pin-chip{font-size:11px;font-weight:650;color:#6C55B4;background:var(--lav-soft);border:1px solid #E2D8F8;
+    border-radius:999px;padding:5px 9px}
+  .pin-chip:active{transform:scale(.97)}
+  .sheet-info{margin-top:10px;font-size:10.5px;line-height:1.65;color:var(--ink3);background:var(--soft);
+    border-radius:10px;padding:8px 10px}
+  .sheet-info b{color:#7458B8;font-weight:750}
+  .toast{z-index:90}
+
+  @media (max-width:374px){
+    .pv-tab{font-size:10.5px;gap:3px}
+    .pv-tab b{font-size:9.5px}
+    .pv-demo{padding:0 7px;font-size:9.5px}
+    .zoom-wrap{transform:scale(1.3)}
+  }
+</style>
+</head>
+<body>
+<div class="pv">
+  <div class="pv-bar">
+    <div class="pv-tabs">
+      <button class="pv-tab on" type="button" data-v="1"><b>1안</b> 라인 아이콘</button>
+      <button class="pv-tab" type="button" data-v="2"><b>2안</b> 파스텔 배지</button>
+      <button class="pv-tab" type="button" data-v="3"><b>3안</b> 도트·바</button>
+    </div>
+    <div class="pv-sub">
+      <span class="pv-desc" id="pvDesc"></span>
+      <button class="pv-demo" type="button" id="pvDemo">내일로 넘기기 →</button>
+    </div>
+    <div class="pv-zoom">
+      <span class="zoom-cap">확대</span>
+      <div class="zoom-cell" id="zPin"></div>
+      <div class="zoom-cell" id="zMemo"></div>
+    </div>
+  </div>
+  <div class="phone" id="phone"></div>
+</div>
+<div id="ov"></div>
+
+<script>
+(function(){
+  'use strict';
+  var LS_KEY = 'dp-preview-icon-v1';
+  var DEFAULT_PIN = { text: '오늘도 나는 잘 하고 있어.\n잔소리 대신 한 번 더 안아주기' };
+
+  var WEEK = [
+    { dw: '일', dn: '29', dot: '' },
+    { dw: '월', dn: '30', dot: '' },
+    { dw: '화', dn: '1',  dot: 'done' },
+    { dw: '수', dn: '2',  dot: 'done' },
+    { dw: '목', dn: '3',  dot: '' },
+    { dw: '금', dn: '4',  dot: '' },
+    { dw: '토', dn: '5',  dot: '' }
+  ];
+
+  var DAYS = {
+    d3: {
+      label: '12월 3일 (목)', selIdx: 4, isToday: true,
+      imp: [{ t: '병원 예약 전화하기 (오전)', badge: { cls: 'sky', tx: '🔔 10:30' }, hl: 'hl-yellow' }],
+      todo: [
+        { t: '아기 분유 180ml 먹이기', done: true },
+        { t: '분리수거 내놓기', badge: { cls: 'lav', tx: '↻ 매주' } },
+        { t: '아기 기저귀 사기', hl: 'hl-sky' }
+      ],
+      memo: { title: '오늘 메모', body: '저녁에 남편이랑 장보기 목록 정리\n아기 수면 시간 기록해 두기' }
+    },
+    d4: {
+      label: '12월 4일 (금)', selIdx: 5, isToday: false,
+      imp: [{ t: '한약 공부 《30처방》 30분', badge: { cls: 'sky', tx: '🔔 09:00' } }],
+      todo: [
+        { t: '아기 예방접종 수첩 챙기기' },
+        { t: '저녁 장보기 — 두부·계란·바나나' },
+        { t: '유선청소기 필터 빨기' }
+      ],
+      memo: { title: '내일 메모', body: '예방접종 9시 30분 — 수첩·보호자 확인서\n장보기 목록 캡처해 두기' }
+    }
+  };
+
+  var DESCS = {
+    1: '헤더와 같은 1.9px 라인 아이콘 · 라벤더/스카이',
+    2: '중요한 일·할 일과 같은 파스텔 알약 배지',
+    3: '이모지 없이 컬러 점·바 + 또렷한 글자'
+  };
+
+  var state = { v: 1, day: 'd3', draft: '' };
+
+  function pin(){ return state.pin || DEFAULT_PIN; }
+  function loadPin(){
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) { var o = JSON.parse(raw); if (o && typeof o.text === 'string' && o.text.trim()) return { text: o.text }; }
+    } catch(e){}
+    return null;
+  }
+  state.pin = loadPin() || { text: DEFAULT_PIN.text };
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    });
+  }
+
+  /* ── 아이콘 ── */
+  var SVG_BOOKMARK = '<svg class="ic1" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.6h11A1.9 1.9 0 0 1 19.4 5.5v15.3a.6.6 0 0 1-.93.5L12 17.4l-6.47 3.9a.6.6 0 0 1-.93-.5V5.5A1.9 1.9 0 0 1 6.5 3.6z"/></svg>';
+  var SVG_NOTE = '<svg class="ic1" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="3.6" width="14.8" height="16.8" rx="3.2"/><path d="M8.6 9.4h6.8M8.6 13.4h4.4"/></svg>';
+
+  /* ── 라벨 (안별) ── */
+  function pinLabelHtml(){
+    if (state.v === 1) return '<span class="pin-lbl l1">' + SVG_BOOKMARK + '<span>매일 고정</span></span>';
+    if (state.v === 2) return '<span class="pin-lbl p2"><span class="pill-lbl lav">' + SVG_BOOKMARK + '<span>매일 고정</span></span></span>';
+    return '<span class="pin-lbl l3"><span class="dot"></span>매일 고정</span>';
+  }
+  function memoInnerHtml(){
+    if (state.v === 1) return SVG_NOTE + '<span class="txt">메모</span>';
+    if (state.v === 2) return '<span class="pill-lbl sky">' + SVG_NOTE + '<span>메모</span></span>';
+    return '<span class="bar"></span>메모';
+  }
+  function memoLabelHtml(){
+    return '<div class="memo-lbl l' + state.v + '">' + memoInnerHtml() +
+      '<button class="add" type="button">+ 추가</button></div>';
+  }
+  function memoZoomHtml(){
+    return '<span class="memo-lbl l' + state.v + '">' + memoInnerHtml() + '</span>';
+  }
+  function sheetTitleHtml(){
+    if (state.v === 3) return '매일 고정';
+    return '<span class="sheet-t-ic">' + SVG_BOOKMARK + '매일 고정</span>';
+  }
+
+  var GRIP = '<span class="grip"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.1"/><circle cx="7.5" cy="2.5" r="1.1"/><circle cx="2.5" cy="7" r="1.1"/><circle cx="7.5" cy="7" r="1.1"/><circle cx="2.5" cy="11.5" r="1.1"/><circle cx="7.5" cy="11.5" r="1.1"/></svg></span>';
+  var COPY = '<button class="copy" type="button" aria-label="복사"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>';
+
+  function rowHtml(r){
+    var tx = r.hl ? '<span class="hl ' + r.hl + '">' + esc(r.t) + '</span>' : esc(r.t);
+    var meta = r.badge ? '<div class="meta"><span class="badge ' + r.badge.cls + '">' + esc(r.badge.tx) + '</span></div>' : '';
+    var check = r.done
+      ? '<button class="check done" type="button" aria-label="완료 해제"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>'
+      : '<button class="check" type="button" aria-label="완료"></button>';
+    return '<div class="row">' + GRIP + check +
+      '<div class="row-main"><div class="tx' + (r.done ? ' done' : '') + '">' + tx + '</div>' + meta + '</div>' +
+      COPY + '</div>';
+  }
+
+  function headerHtml(D){
+    return '' +
+    '<header class="hdr">' +
+      '<h1 class="hdr-title">데일리 플래너</h1>' +
+      '<div class="hdr-right">' +
+        '<span class="hdr-sub">2026.12</span>' +
+        '<button class="today-btn' + (D.isToday ? ' is-today' : '') + '" type="button" data-a="today">오늘</button>' +
+        '<button class="icb bell on" type="button" aria-label="알림 설정"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>' +
+        '<button class="icb" type="button" aria-label="검색"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></button>' +
+        '<button class="icb" type="button" aria-label="더보기"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></svg></button>' +
+      '</div>' +
+    '</header>';
+  }
+
+  function weekHtml(D){
+    var tabs = WEEK.map(function(d, i){
+      var sel = i === D.selIdx;
+      var cls = 'dtab' + (sel ? ' sel' : '') + (sel && D.isToday ? ' tod' : '');
+      return '<div class="' + cls + '" data-a="datetab" data-i="' + i + '"><span class="dw">' + d.dw + '</span>' +
+        '<div class="dn-wrap"><span class="dn">' + d.dn + '</span></div>' +
+        '<div class="ddot-wrap">' + (d.dot ? '<span class="ddot ' + d.dot + '"></span>' : '') + '</div></div>';
+    }).join('');
+    return '<nav class="weekbar">' +
+      '<button class="wnav" type="button" aria-label="이전 주"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
+      '<div class="day-tabs">' + tabs + '</div>' +
+      '<button class="wnav" type="button" aria-label="다음 주"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>' +
+      '<button class="cal-icb" type="button" aria-label="월간 달력"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>' +
+      '</nav>';
+  }
+
+  function dayHeadHtml(D){
+    var total = D.imp.length + D.todo.length;
+    var done = D.todo.filter(function(t){ return t.done; }).length;
+    return '<div class="day-head">' +
+      '<div class="day-left">' +
+        '<div class="day-title">' + D.label + '</div>' +
+        '<div class="day-sub"><b>' + (total - done) + '개 남음</b> · ' + done + '/' + total + ' 완료</div>' +
+      '</div>' +
+      '<div class="day-actions">' +
+        '<button class="pill" type="button">선택이동</button>' +
+        '<button class="pill" type="button">— 구분선</button>' +
+        '<button class="pill add" type="button">+ 추가</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function pinHtml(){
+    return '<div class="pin-block">' +
+      '<div class="pin-head' + (state.v === 2 ? ' p2' : state.v === 3 ? ' p3' : '') + '">' +
+        pinLabelHtml() +
+        '<button class="pin-edit" type="button" data-a="edit">수정</button>' +
+      '</div>' +
+      '<div class="pin-box" data-a="edit" role="button" tabindex="0" aria-label="매일 고정 내용 수정">' +
+        esc(pin().text) + '</div>' +
+    '</div>';
+  }
+
+  function memoLblHtml(){
+    return memoLabelHtml();
+  }
+
+  function render(){
+    var D = DAYS[state.day];
+    var html = headerHtml(D) + weekHtml(D) + dayHeadHtml(D);
+    html += '<main class="scroll" id="scroll">';
+    html += '<div class="sec imp"><span class="sec-badge">☆ 중요한 일</span><span class="cnt">' + D.imp.length + '</span></div>';
+    html += '<div class="rows">' + D.imp.map(rowHtml).join('') + '</div>';
+    html += '<div class="sec-gap"></div>';
+    html += '<div class="sec"><span class="sec-badge">☰ 할 일</span><span class="cnt">' + D.todo.length + '</span></div>';
+    html += '<div class="rows">' + D.todo.map(rowHtml).join('') + '</div>';
+    html += pinHtml();
+    html += memoLblHtml();
+    html += '<div class="memo-item"><div class="memo-top"><div>' +
+      '<div class="memo-title">' + esc(D.memo.title) + '<span class="only-today">이 날만</span></div>' +
+      '<div class="memo-body">' + esc(D.memo.body) + '</div>' +
+      '</div><div class="memo-acts"><button class="memo-mini" type="button">편집</button>' +
+      '<button class="memo-mini" type="button" style="color:var(--danger)">삭제</button></div></div></div>';
+    html += '</main>';
+    document.getElementById('phone').innerHTML = html;
+    document.getElementById('pvDesc').textContent = DESCS[state.v];
+
+    document.getElementById('zPin').innerHTML = '<div class="zoom-wrap">' + pinLabelHtml() + '</div>';
+    document.getElementById('zMemo').innerHTML = '<div class="zoom-wrap">' + memoZoomHtml() + '</div>';
+
+    Array.prototype.forEach.call(document.querySelectorAll('.pv-tab'), function(b){
+      b.classList.toggle('on', Number(b.dataset.v) === state.v);
+    });
+    document.getElementById('pvDemo').textContent = state.day === 'd3' ? '내일로 넘기기 →' : '← 오늘로 돌아가기';
+  }
+
+  function renderSheet(){
+    var ov = document.getElementById('ov');
+    ov.innerHTML = '<div class="overlay" id="overlay">' +
+      '<div class="sheet" id="sheet">' +
+        '<div class="sheet-grab"></div>' +
+        '<div class="sheet-head">' +
+          '<div><div class="sheet-title">' + sheetTitleHtml() + '</div>' +
+          '<div class="sheet-sub">날짜가 바뀌어도 이 내용은 그대로 남아요</div></div>' +
+          '<button class="x-btn" type="button" data-a="close" aria-label="닫기">✕</button>' +
+        '</div>' +
+        '<textarea class="memo-ta" id="pinTa" placeholder="매일 기억하고 싶은 한 줄을 적어 보세요">' + esc(state.draft) + '</textarea>' +
+        '<div class="pin-chips">' +
+          '<button class="pin-chip" type="button" data-a="sample" data-t="오늘도 충분히 잘 하고 있어">오늘도 충분히 잘 하고 있어</button>' +
+          '<button class="pin-chip" type="button" data-a="sample" data-t="지금 이 순간에 집중하기">지금 이 순간에 집중하기</button>' +
+          '<button class="pin-chip" type="button" data-a="sample" data-t="하루 10분은 나를 위해">하루 10분은 나를 위해</button>' +
+        '</div>' +
+        '<div class="sheet-info"><b>고정</b>하면 이 내용은 날짜를 넘겨도 그대로 남아요. 할 일과 메모는 날마다 바뀌어도, 이 문장은 늘 같은 자리에 떠 있게요.</div>' +
+        '<div class="add-foot"><button class="g-btn" type="button" data-a="close">취소</button>' +
+        '<button class="p-btn" type="button" data-a="save">저장</button></div>' +
+      '</div></div>';
+    var ta = document.getElementById('pinTa');
+    ta.addEventListener('input', function(e){ state.draft = e.target.value; });
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
+
+  function openSheet(){
+    var t = document.querySelector('.toast');
+    if (t) t.remove();
+    state.draft = pin().text;
+    renderSheet();
+  }
+  function closeSheet(){
+    document.getElementById('ov').innerHTML = '';
+  }
+  function savePin(){
+    var t = (state.draft || '').trim();
+    if (!t) { toast('한 줄이라도 적어 주세요'); return; }
+    state.pin = { text: t };
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state.pin)); } catch(e){}
+    closeSheet();
+    render();
+    toast('매일 고정을 저장했어요');
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var old = document.querySelector('.toast');
+    if (old) old.remove();
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>' + esc(msg) + '</span>';
+    document.body.appendChild(el);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.remove(); }, 1900);
+  }
+
+  function toggleDay(){
+    state.day = state.day === 'd3' ? 'd4' : 'd3';
+    render();
+    toast(state.day === 'd4' ? '날짜를 넘겨도 고정은 그대로예요' : '오늘로 돌아왔어요');
+  }
+
+  document.addEventListener('click', function(e){
+    var tabBtn = e.target.closest('.pv-tab');
+    if (tabBtn) { state.v = Number(tabBtn.dataset.v); render(); return; }
+    if (e.target.closest('#pvDemo')) { toggleDay(); return; }
+
+    var act = e.target.closest('[data-a]');
+    if (act) {
+      var a = act.dataset.a;
+      if (a === 'edit') { openSheet(); return; }
+      if (a === 'today') { if (state.day !== 'd3') { state.day = 'd3'; render(); toast('오늘로 돌아왔어요'); } return; }
+      if (a === 'datetab') {
+        var i = Number(act.dataset.i);
+        if (i === 3 || i === 4) { var next = i === 4 ? 'd3' : 'd4'; if (state.day !== next) { state.day = next; render(); toast('날짜를 넘겨도 고정은 그대로예요'); } }
+        else toast('이 시안은 12월 3일 · 4일만 보여 줘요');
+        return;
+      }
+      if (a === 'close') { closeSheet(); return; }
+      if (a === 'save') { savePin(); return; }
+      if (a === 'sample') { state.draft = act.dataset.t; document.getElementById('pinTa').value = act.dataset.t; document.getElementById('pinTa').focus(); return; }
+      return;
+    }
+
+    var overlay = e.target.closest('#overlay');
+    if (overlay && !e.target.closest('#sheet')) closeSheet();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') closeSheet();
+    if ((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.classList.contains('pin-box')) {
+      e.preventDefault(); openSheet();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

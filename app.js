@@ -1020,11 +1020,14 @@
     }
     if (!pushSupported()) { setPushMsg('이 브라우저는 푸시 알림을 지원하지 않아요. 아이폰은 홈 화면에 추가한 앱에서 열어 주세요.', 'err', 'push'); return; }
     if (!CFG.vapidPublicKey) { setPushMsg('푸시 공개키가 설정되지 않았어요.', 'err', 'push'); return; }
+    // iOS는 '사용자 제스처' 안에서 권한을 물어야 하므로 await 앞에서 바로 호출합니다.
+    let permPromise = null;
+    try { if (Notification.permission === 'default') permPromise = Notification.requestPermission(); } catch (_) { }
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
       await navigator.serviceWorker.ready;
       let perm = Notification.permission;
-      if (perm === 'default') perm = await Notification.requestPermission();
+      if (perm === 'default' && permPromise) perm = await permPromise;
       if (perm !== 'granted') { setPushMsg('알림 권한을 허용해야 푸시를 받을 수 있어요. 아이폰 설정 → 알림에서 허용해 주세요.', 'err', 'push'); return; }
       let sub = await reg.pushManager.getSubscription();
       if (!sub) {

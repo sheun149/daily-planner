@@ -82,7 +82,10 @@
     calMonth: new Date(),
     searchQ: '',
     sbDraft: { url: '', key: '' },
-    settings: store.get('dp_settings', null) || { sbUrl: (CFG.supabaseUrl || ''), sbKey: '' },
+    settings: (() => {
+      const s = store.get('dp_settings', null) || {};
+      return { sbUrl: s.sbUrl || CFG.supabaseUrl || '', sbKey: s.sbKey || CFG.anonKey || '' };
+    })(),
     pushSub: store.get('dp_push_sub', null),
     pushMsg: null,
     moveDate: '',
@@ -1105,13 +1108,23 @@
       updated_at: new Date().toISOString()
     };
     if (!sbReady()) { queueJob(job); return; }
-    try {
-      await fetch(`${state.settings.sbUrl.replace(/\/$/, '')}/rest/v1/planner_push_jobs?on_conflict=todo_id`, {
-        method: 'POST',
-        headers: Object.assign(sbHeaders(), { 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-        body: JSON.stringify(job)
-      });
-    } catch (err) { queueJob(job); }
+    try { await postJob(job); } catch (err) { queueJob(job); }
+  }
+  // 서버에는 RPC로만 씁니다(구독 정보는 anon에게 비공개, 테이블 직접 읽기/쓰기 권한 없음).
+  async function postJob(job) {
+    const r = await fetch(`${state.settings.sbUrl.replace(/\/$/, '')}/rest/v1/rpc/planner_upsert_job`, {
+      method: 'POST',
+      headers: sbHeaders(),
+      body: JSON.stringify({
+        p_todo_id: job.todo_id,
+        p_endpoint: job.endpoint,
+        p_subscription: job.subscription,
+        p_title: job.title,
+        p_body: job.body,
+        p_fire_at: job.fire_at
+      })
+    });
+    if (!r.ok) throw new Error('upsert ' + r.status);
   }
   function queueJob(job) {
     const q = store.get('dp_pending_jobs', []).filter(j => j.todo_id !== job.todo_id);
@@ -1122,16 +1135,16 @@
     store.set('dp_pending_jobs', q);
     if (!sbReady()) return;
     try {
-      await fetch(`${state.settings.sbUrl.replace(/\/$/, '')}/rest/v1/planner_push_jobs?todo_id=eq.${encodeURIComponent(id)}`, {
-        method: 'DELETE', headers: sbHeaders()
+      await fetch(`${state.settings.sbUrl.replace(/\/$/, '')}/rest/v1/rpc/planner_delete_job`, {
+        method: 'POST', headers: sbHeaders(), body: JSON.stringify({ p_todo_id: id })
       });
     } catch (_) { }
   }
   async function removeJobsByEndpoint(ep) {
     if (!sbReady()) return;
     try {
-      await fetch(`${state.settings.sbUrl.replace(/\/$/, '')}/rest/v1/planner_push_jobs?endpoint=eq.${encodeURIComponent(ep)}`, {
-        method: 'DELETE', headers: sbHeaders()
+      await fetch(`${state.settings.sbUrl.replace(/\/$/, '')}/rest/v1/rpc/planner_delete_jobs_by_endpoint`, {
+        method: 'POST', headers: sbHeaders(), body: JSON.stringify({ p_endpoint: ep })
       });
     } catch (_) { }
   }
@@ -1149,14 +1162,7 @@
     if (!q.length) return;
     const left = [];
     for (const job of q) {
-      try {
-        const r = await fetch(`${state.settings.sbUrl.replace(/\/$/, '')}/rest/v1/planner_push_jobs?on_conflict=todo_id`, {
-          method: 'POST',
-          headers: Object.assign(sbHeaders(), { 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-          body: JSON.stringify(job)
-        });
-        if (!r.ok) left.push(job);
-      } catch (_) { left.push(job); }
+      try { await postJob(job); } catch (_) { left.push(job); }
     }
     store.set('dp_pending_jobs', left);
   }

@@ -1,5 +1,6 @@
--- 데일리 플래너 — Web Push 예약 테이블
+-- 데일리 플래너 — Web Push 예약 테이블 / 앱이 쓰는 RPC
 -- Supabase 프로젝트 oagkbgwttywmkyiilxnw 의 SQL Editor에서 실행하세요.
+-- (2026-12-04 이 프로젝트에 실제로 적용된 내용과 같습니다.)
 
 create extension if not exists pgcrypto;
 
@@ -22,20 +23,67 @@ create index if not exists planner_push_jobs_due_idx
 
 alter table public.planner_push_jobs enable row level security;
 
--- 앱(anon key)은 예약을 넣고/고치고/지울 수만 있게 합니다.
--- 구독 정보(endpoint·keys)는 민감하므로 anon 에게 SELECT 는 열지 않습니다.
-drop policy if exists "planner_jobs_anon_insert" on public.planner_push_jobs;
-create policy "planner_jobs_anon_insert" on public.planner_push_jobs
-  for insert to anon with check (true);
+-- 구독 정보(endpoint·keys)는 민감하므로 anon 에게 표를 직접 열지 않습니다.
+-- (SELECT 권한을 주면 ON CONFLICT upsert 가 되지만, 그 순간 구독 정보가 공개 키로 읽힙니다.)
+-- 앱은 아래 RPC 세 개로만 예약을 넣고/지웁니다. RPC 는 security definer 라서 RLS 를 지나갑니다.
+create or replace function public.planner_upsert_job(
+  p_todo_id text,
+  p_endpoint text,
+  p_subscription jsonb,
+  p_title text,
+  p_body text,
+  p_fire_at timestamptz
+)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  insert into public.planner_push_jobs (todo_id, endpoint, subscription, title, body, fire_at, sent, sent_at, updated_at)
+  values (p_todo_id, p_endpoint, p_subscription, p_title, p_body, p_fire_at, false, null, now())
+  on conflict (todo_id) do update
+    set endpoint     = excluded.endpoint,
+        subscription = excluded.subscription,
+        title        = excluded.title,
+        body         = excluded.body,
+        fire_at      = excluded.fire_at,
+        sent         = false,
+        sent_at      = null,
+        updated_at   = now();
+$$;
 
-drop policy if exists "planner_jobs_anon_update" on public.planner_push_jobs;
-create policy "planner_jobs_anon_update" on public.planner_push_jobs
-  for update to anon using (true) with check (true);
+create or replace function public.planner_delete_job(p_todo_id text)
+returns void language sql security definer set search_path = public
+as $$ delete from public.planner_push_jobs where todo_id = p_todo_id; $$;
 
-drop policy if exists "planner_jobs_anon_delete" on public.planner_push_jobs;
-create policy "planner_jobs_anon_delete" on public.planner_push_jobs
-  for delete to anon using (true);
+create or replace function public.planner_delete_jobs_by_endpoint(p_endpoint text)
+returns void language sql security definer set search_path = public
+as $$ delete from public.planner_push_jobs where endpoint = p_endpoint; $$;
+
+revoke all on function public.planner_upsert_job(text, text, jsonb, text, text, timestamptz) from public;
+revoke all on function public.planner_delete_job(text) from public;
+revoke all on function public.planner_delete_jobs_by_endpoint(text) from public;
+grant execute on function public.planner_upsert_job(text, text, jsonb, text, text, timestamptz) to anon, authenticated;
+grant execute on function public.planner_delete_job(text) to anon, authenticated;
+grant execute on function public.planner_delete_jobs_by_endpoint(text) to anon, authenticated;
 
 grant usage on schema public to anon, authenticated;
-grant insert, update, delete on table public.planner_push_jobs to anon, authenticated;
+revoke all on table public.planner_push_jobs from anon, authenticated;
 grant select, insert, update, delete on table public.planner_push_jobs to service_role;
+
+-- ── 1분마다 push-dispatch Edge Function 호출 (pg_cron + pg_net) ──
+-- Edge Function 은 verify_jwt = false 로 배포했으므로 인증 헤더 없이 호출합니다.
+create extension if not exists pg_cron with schema extensions;
+create extension if not exists pg_net with schema extensions;
+
+select cron.unschedule(jobid) from cron.job where jobname = 'push-dispatch-every-minute';
+select cron.schedule(
+  'push-dispatch-every-minute',
+  '* * * * *',
+  $$select net.http_post(
+      url := 'https://oagkbgwttywmkyiilxnw.supabase.co/functions/v1/push-dispatch',
+      headers := '{"Content-Type": "application/json"}'::jsonb,
+      body := '{}'::jsonb,
+      timeout_milliseconds := 10000
+    );$$
+);

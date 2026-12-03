@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>데일리 플래너 완전 신규 디자인 5종</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#E5E7EB;font-family:'Pretendard',-apple-system,BlinkMacSystemFont,sans-serif;padding:24px;display:flex;flex-wrap:wrap;gap:24px;justify-content:center;}
+  .phone{width:390px;min-height:780px;border-radius:26px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.12);display:flex;flex-direction:column;position:relative;}
+  .tag-bar{background:#111827;color:#fff;font-size:11.5px;font-weight:700;padding:6px 14px;text-align:center;}
+
+  /* 1안: 애플 미니멀 + 진행률 바 + 플로팅 + */
+  .s1{background:#FFFFFF;color:#111827;}
+  .s1 .in{padding:18px 20px 80px;flex:1;}
+  .s1 .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+  .s1 .mo{font-size:12px;font-weight:700;color:#2563EB;letter-spacing:.02em;}
+  .s1 h2{font-size:26px;font-weight:800;letter-spacing:-.03em;margin-top:2px;}
+  .s1 .top-ic{display:flex;gap:8px;align-items:center;}
+  .s1 .tbtn{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:#F3F4F6;color:#374151;}
+  .s1 .prog{background:#F8FAFC;border-radius:14px;padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:12px;}
+  .s1 .pbar{flex:1;height:6px;background:#E2E8F0;border-radius:999px;overflow:hidden;}
+  .s1 .pfill{width:35%;height:100%;background:#2563EB;border-radius:999px;}
+  .s1 .ptxt{font-size:12px;font-weight:700;color:#475569;}
+  .s1 .wk{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #F1F5F9;}
+  .s1 .wd{font-size:11px;color:#94A3B8;font-weight:600;}
+  .s1 .wn{width:32px;height:32px;margin:4px auto 2px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;}
+  .s1 .wn.on{background:#111827;color:#fff;}
+  .s1 .wdot{width:4px;height:4px;border-radius:50%;margin:0 auto;background:#2563EB;}
+  .s1 .sec{font-size:12px;font-weight:800;color:#64748B;margin:14px 0 8px;display:flex;justify-content:space-between;}
+  .s1 .row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #F3F4F6;}
+  .s1 .chk{width:20px;height:20px;border-radius:50%;border:2px solid #CBD5E1;flex-shrink:0;}
+  .s1 .chk.on{background:#2563EB;border-color:#2563EB;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;}
+  .s1 .txt{flex:1;font-size:15px;font-weight:500;}
+  .s1 .chip{font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px;background:#EFF6FF;color:#2563EB;}
+  .s1 .memo{margin-top:16px;background:#F9FAFB;border-radius:14px;padding:12px 14px;font-size:13px;color:#4B5563;line-height:1.5;}
+  .s1 .fab{position:absolute;bottom:20px;right:20px;width:52px;height:52px;border-radius:18px;background:#111827;color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(17,24,39,.25);}
+
+  /* 2안: 크래프트/노션 스타일 웜 화이트 */
+  .s2{background:#FAF8F5;color:#2D2926;}
+  .s2 .in{padding:18px 18px 24px;flex:1;}
+  .s2 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .s2 h2{font-size:21px;font-weight:800;letter-spacing:-.02em;}
+  .s2 .wk{display:flex;gap:6px;margin-bottom:16px;}
+  .s2 .wcard{flex:1;background:#FFFFFF;border:1px solid #ECE7DF;border-radius:12px;padding:7px 2px;text-align:center;}
+  .s2 .wcard.on{background:#2D2926;color:#fff;border-color:#2D2926;}
+  .s2 .wcard .dw{font-size:10px;opacity:.65;}
+  .s2 .wcard .dn{font-size:14px;font-weight:700;margin-top:2px;}
+  .s2 .toolbar{display:flex;gap:6px;margin-bottom:14px;}
+  .s2 .tchip{font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:10px;background:#EFECE6;color:#575049;}
+  .s2 .tchip.add{background:#D97757;color:#fff;margin-left:auto;}
+  .s2 .card{background:#FFFFFF;border:1px solid #ECE7DF;border-radius:16px;padding:6px 14px;margin-bottom:12px;}
+  .s2 .row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #F4F0EA;}
+  .s2 .row:last-child{border-bottom:0;}
+  .s2 .chk{width:18px;height:18px;border-radius:5px;border:1.8px solid #C8BFB4;}
+  .s2 .chk.on{background:#D97757;border-color:#D97757;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;}
+  .s2 .star{color:#D97757;font-size:13px;}
+  .s2 .memo{background:#FFFDF9;border:1px dashed #DCD4C8;border-radius:14px;padding:12px 14px;font-size:13px;color:#575049;line-height:1.5;}
+
+  /* 3안: 토스 스타일 카드 섹션 */
+  .s3{background:#F2F4F6;color:#191F28;}
+  .s3 .in{padding:16px 16px 24px;flex:1;}
+  .s3 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:0 4px;}
+  .s3 h2{font-size:22px;font-weight:800;}
+  .s3 .wk{background:#FFFFFF;border-radius:18px;padding:10px 8px;display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:12px;}
+  .s3 .wn{width:32px;height:32px;margin:3px auto 0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;}
+  .s3 .wn.on{background:#3182F6;color:#fff;}
+  .s3 .box{background:#FFFFFF;border-radius:20px;padding:16px;margin-bottom:12px;}
+  .s3 .bh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .s3 .bt{font-size:15px;font-weight:800;}
+  .s3 .badd{background:#E8F3FF;color:#3182F6;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;}
+  .s3 .row{display:flex;align-items:center;gap:10px;padding:10px 0;}
+  .s3 .chk{width:21px;height:21px;border-radius:7px;background:#F2F4F6;flex-shrink:0;}
+  .s3 .chk.on{background:#3182F6;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;}
+  .s3 .tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:#F2F4F6;color:#4E5968;}
+
+  /* 4안: 감성 종이 다이어리 */
+  .s4{background:#FDFBF7;color:#24293E;}
+  .s4 .in{padding:18px 20px 24px;flex:1;}
+  .s4 .top{border-bottom:2px solid #24293E;padding-bottom:10px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;}
+  .s4 h2{font-size:22px;font-weight:800;}
+  .s4 .wk{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:14px;padding:6px 0;border-bottom:1px solid #E8E2D5;}
+  .s4 .wn{width:30px;height:30px;margin:2px auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:700;}
+  .s4 .wn.on{border:2px solid #C85A48;color:#C85A48;background:#FDF2F0;}
+  .s4 .paper{background:repeating-linear-gradient(180deg,transparent,transparent 39px,#EFEAE0 39px,#EFEAE0 40px);padding-top:2px;}
+  .s4 .prow{height:40px;display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:500;}
+  .s4 .pchk{width:17px;height:17px;border:1.6px solid #24293E;border-radius:3px;}
+  .s4 .pchk.on{background:#24293E;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;}
+  .s4 .memo{margin-top:18px;background:#FFF8E7;border-left:3px solid #E5A93C;padding:11px 13px;border-radius:0 10px 10px 0;font-size:13px;line-height:1.5;}
+
+  /* 5안: 다크 모드 프로 */
+  .s5{background:#111318;color:#F3F4F6;}
+  .s5 .in{padding:18px 18px 24px;flex:1;}
+  .s5 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .s5 h2{font-size:21px;font-weight:800;}
+  .s5 .tbtn{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:#1F2430;color:#9CA3AF;}
+  .s5 .wk{background:#191D26;border-radius:16px;padding:10px 6px;display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:16px;}
+  .s5 .wn{width:32px;height:32px;margin:3px auto;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:700;}
+  .s5 .wn.on{background:linear-gradient(135deg,#6366F1,#8B5CF6);color:#fff;}
+  .s5 .card{background:#191D26;border:1px solid #262B38;border-radius:16px;padding:6px 14px;margin-bottom:12px;}
+  .s5 .row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #232834;}
+  .s5 .row:last-child{border-bottom:0;}
+  .s5 .chk{width:19px;height:19px;border-radius:6px;border:1.8px solid #4B5563;}
+  .s5 .chk.on{background:#818CF8;border-color:#818CF8;color:#111318;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:800;}
+  .s5 .badge{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:#262C40;color:#A5B4FC;}
+  .s5 .memo{background:#191D26;border:1px solid #262B38;border-radius:14px;padding:12px 14px;font-size:12.5px;color:#9CA3AF;line-height:1.5;}
+</style>
+</head>
+<body>
+
+<!-- 1안 -->
+<div class="phone s1" id="c1">
+  <div class="tag-bar">1안 · 애플 미니멀 + 진행률 바 + 플로팅 +</div>
+  <div class="in">
+    <div class="top">
+      <div><div class="mo">2026년 12월</div><h2>12월 3일 목요일</h2></div>
+      <div class="top-ic"><span class="tbtn">오늘</span><span>🔔</span><span>🔍</span><span>⋮</span></div>
+    </div>
+    <div class="prog">
+      <div class="pbar"><div class="pfill"></div></div>
+      <div class="ptxt">1 / 4 완료</div>
+    </div>
+    <div class="wk">
+      <div><div class="wd">일</div><div class="wn">29</div></div>
+      <div><div class="wd">월</div><div class="wn">30</div><div class="wdot" style="background:#10B981"></div></div>
+      <div><div class="wd">화</div><div class="wn">1</div><div class="wdot"></div></div>
+      <div><div class="wd">수</div><div class="wn">2</div><div class="wdot"></div></div>
+      <div><div class="wd" style="color:#111827">목</div><div class="wn on">3</div><div class="wdot"></div></div>
+      <div><div class="wd">금</div><div class="wn">4</div></div>
+      <div><div class="wd">토</div><div class="wn">5</div></div>
+    </div>
+    <div class="sec"><span>중요한 일</span><span>선택이동 · 구분선</span></div>
+    <div class="row"><div class="chk"></div><div class="txt" style="font-weight:700;">병원 예약 전화하기</div><span class="chip">10:30</span></div>
+    <div class="sec"><span>할 일</span></div>
+    <div class="row"><div class="chk on">✓</div><div class="txt" style="color:#9CA3AF;text-decoration:line-through;">아기 분유 180ml 먹이기</div></div>
+    <div class="row"><div class="chk"></div><div class="txt">분리수거 내놓기</div><span class="chip" style="background:#F3F4F6;color:#4B5563;">매주</span></div>
+    <div class="row"><div class="chk"></div><div class="txt"><span style="background:#E0F2FE;padding:2px 6px;border-radius:5px;">아기 기저귀 사기</span></div></div>
+    <div class="memo"><strong>메모</strong><br>저녁에 남편이랑 장보기 목록 정리<br>아기 수면 시간 기록해 두기</div>
+  </div>
+  <div class="fab">+</div>
+</div>
+
+<!-- 2안 -->
+<div class="phone s2" id="c2">
+  <div class="tag-bar">2안 · 웜 화이트 + 테라코타 카드</div>
+  <div class="in">
+    <div class="top">
+      <div><div style="font-size:11.5px;color:#8C8276;font-weight:700;">2026.12</div><h2>12월 3일 (목)</h2></div>
+      <div style="display:flex;gap:8px;align-items:center;"><span class="tchip">오늘</span><span>🔔</span><span>🔍</span><span>⋮</span></div>
+    </div>
+    <div class="wk">
+      <div class="wcard"><div class="dw">일</div><div class="dn">29</div></div>
+      <div class="wcard"><div class="dw">월</div><div class="dn">30</div></div>
+      <div class="wcard"><div class="dw">화</div><div class="dn">1</div></div>
+      <div class="wcard"><div class="dw">수</div><div class="dn">2</div></div>
+      <div class="wcard on"><div class="dw">목</div><div class="dn">3</div></div>
+      <div class="wcard"><div class="dw">금</div><div class="dn">4</div></div>
+      <div class="wcard"><div class="dw">토</div><div class="dn">5</div></div>
+    </div>
+    <div class="toolbar">
+      <span class="tchip">선택이동</span>
+      <span class="tchip">구분선</span>
+      <span class="tchip add">+ 할 일 추가</span>
+    </div>
+    <div class="card">
+      <div class="row"><div class="chk"></div><span class="star">★</span><div style="flex:1;font-size:14.5px;font-weight:600;">병원 예약 전화하기</div><span style="font-size:11px;color:#D97757;font-weight:700;">10:30</span></div>
+    </div>
+    <div class="card">
+      <div class="row"><div class="chk on">✓</div><div style="flex:1;font-size:14.5px;color:#A89F94;text-decoration:line-through;">아기 분유 180ml 먹이기</div></div>
+      <div class="row"><div class="chk"></div><div style="flex:1;font-size:14.5px;">분리수거 내놓기</div><span style="font-size:11px;color:#8C8276;">매주</span></div>
+      <div class="row"><div class="chk"></div><div style="flex:1;font-size:14.5px;"><span style="background:#FEF3C7;padding:2px 6px;border-radius:5px;">아기 기저귀 사기</span></div></div>
+    </div>
+    <div class="memo"><strong>📝 오늘 메모</strong><br>저녁에 남편이랑 장보기 목록 정리<br>아기 수면 시간 기록해 두기</div>
+  </div>
+</div>
+
+<!-- 3안 -->
+<div class="phone s3" id="c3">
+  <div class="tag-bar">3안 · 토스 스타일 둥근 카드 섹션</div>
+  <div class="in">
+    <div class="top">
+      <div><h2>데일리 플래너</h2><div style="font-size:12px;color:#6B7684;">12월 3일 목요일</div></div>
+      <div style="display:flex;gap:8px;align-items:center;"><span class="tag">오늘</span><span>🔔</span><span>🔍</span><span>⋮</span></div>
+    </div>
+    <div class="wk">
+      <div><div style="font-size:11px;color:#8B95A1">일</div><div class="wn">29</div></div>
+      <div><div style="font-size:11px;color:#8B95A1">월</div><div class="wn">30</div></div>
+      <div><div style="font-size:11px;color:#8B95A1">화</div><div class="wn">1</div></div>
+      <div><div style="font-size:11px;color:#8B95A1">수</div><div class="wn">2</div></div>
+      <div><div style="font-size:11px;color:#3182F6;font-weight:700;">목</div><div class="wn on">3</div></div>
+      <div><div style="font-size:11px;color:#8B95A1">금</div><div class="wn">4</div></div>
+      <div><div style="font-size:11px;color:#8B95A1">토</div><div class="wn">5</div></div>
+    </div>
+    <div class="box">
+      <div class="bh"><span class="bt">오늘 할 일 <span style="color:#3182F6;">3</span></span><span class="badd">+ 추가</span></div>
+      <div class="row"><div class="chk"></div><div style="flex:1;font-size:15px;font-weight:600;">병원 예약 전화하기</div><span class="tag" style="color:#3182F6;background:#E8F3FF;">10:30</span></div>
+      <div class="row"><div class="chk on">✓</div><div style="flex:1;font-size:15px;color:#8B95A1;text-decoration:line-through;">아기 분유 180ml 먹이기</div></div>
+      <div class="row"><div class="chk"></div><div style="flex:1;font-size:15px;">분리수거 내놓기</div><span class="tag">매주</span></div>
+      <div class="row"><div class="chk"></div><div style="flex:1;font-size:15px;">아기 기저귀 사기</div></div>
+    </div>
+    <div class="box">
+      <div class="bh"><span class="bt">메모</span><span style="font-size:12px;color:#6B7684;">선택이동 · 구분선</span></div>
+      <div style="font-size:13.5px;color:#4E5968;line-height:1.55;">저녁에 남편이랑 장보기 목록 정리<br>아기 수면 시간 기록해 두기</div>
+    </div>
+  </div>
+</div>
+
+<!-- 4안 -->
+<div class="phone s4" id="c4">
+  <div class="tag-bar">4안 · 감성 종이 다이어리 노트</div>
+  <div class="in">
+    <div class="top">
+      <div><div style="font-size:11px;letter-spacing:.08em;color:#8E887E;">DECEMBER 2026</div><h2>12.03 Thu</h2></div>
+      <div style="display:flex;gap:8px;font-size:13px;align-items:center;"><span style="border:1px solid #24293E;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;">오늘</span><span>🔔</span><span>🔍</span><span>+ 추가</span></div>
+    </div>
+    <div class="wk">
+      <div><div style="font-size:10px;color:#8E887E">SUN</div><div class="wn">29</div></div>
+      <div><div style="font-size:10px;color:#8E887E">MON</div><div class="wn">30</div></div>
+      <div><div style="font-size:10px;color:#8E887E">TUE</div><div class="wn">1</div></div>
+      <div><div style="font-size:10px;color:#8E887E">WED</div><div class="wn">2</div></div>
+      <div><div style="font-size:10px;color:#C85A48;font-weight:700">THU</div><div class="wn on">3</div></div>
+      <div><div style="font-size:10px;color:#8E887E">FRI</div><div class="wn">4</div></div>
+      <div><div style="font-size:10px;color:#8E887E">SAT</div><div class="wn">5</div></div>
+    </div>
+    <div class="paper">
+      <div class="prow"><div class="pchk"></div><span style="flex:1;"><span style="background:#FDE68A;padding:1px 5px;">병원 예약 전화하기</span></span><span style="font-size:11px;color:#C85A48;font-weight:700;">10:30</span></div>
+      <div class="prow"><div class="pchk on">✓</div><span style="flex:1;color:#9CA3AF;text-decoration:line-through;">아기 분유 180ml 먹이기</span></div>
+      <div class="prow"><div class="pchk"></div><span style="flex:1;">분리수거 내놓기</span><span style="font-size:11px;color:#6B7280;">매주</span></div>
+      <div class="prow"><div class="pchk"></div><span style="flex:1;">아기 기저귀 사기</span></div>
+      <div class="prow" style="color:#B0A99F;font-size:13px;">+ 할 일 또는 구분선 추가</div>
+    </div>
+    <div class="memo"><strong>MEMO</strong><br>저녁에 남편이랑 장보기 목록 정리<br>아기 수면 시간 기록해 두기</div>
+  </div>
+</div>
+
+<!-- 5안 -->
+<div class="phone s5" id="c5">
+  <div class="tag-bar">5안 · 미드나잇 다크 모드</div>
+  <div class="in">
+    <div class="top">
+      <div><div style="font-size:11.5px;color:#818CF8;font-weight:700;">2026.12</div><h2>12월 3일 목요일</h2></div>
+      <div style="display:flex;gap:8px;align-items:center;"><span class="tbtn">오늘</span><span>🔔</span><span>🔍</span><span>⋮</span></div>
+    </div>
+    <div class="wk">
+      <div><div style="font-size:10.5px;color:#6B7280">일</div><div class="wn">29</div></div>
+      <div><div style="font-size:10.5px;color:#6B7280">월</div><div class="wn">30</div></div>
+      <div><div style="font-size:10.5px;color:#6B7280">화</div><div class="wn">1</div></div>
+      <div><div style="font-size:10.5px;color:#6B7280">수</div><div class="wn">2</div></div>
+      <div><div style="font-size:10.5px;color:#A5B4FC;font-weight:700">목</div><div class="wn on">3</div></div>
+      <div><div style="font-size:10.5px;color:#6B7280">금</div><div class="wn">4</div></div>
+      <div><div style="font-size:10.5px;color:#6B7280">토</div><div class="wn">5</div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span style="font-size:12px;color:#9CA3AF;font-weight:700;">남은 할 일 3개</span>
+      <div style="display:flex;gap:6px;"><span class="tbtn">선택이동</span><span class="tbtn" style="background:#6366F1;color:#fff;">+ 추가</span></div>
+    </div>
+    <div class="card">
+      <div class="row"><div class="chk"></div><div style="flex:1;font-size:14.5px;font-weight:600;">병원 예약 전화하기</div><span class="badge">🔔 10:30</span></div>
+      <div class="row"><div class="chk on">✓</div><div style="flex:1;font-size:14.5px;color:#6B7280;text-decoration:line-through;">아기 분유 180ml 먹이기</div></div>
+      <div class="row"><div class="chk"></div><div style="flex:1;font-size:14.5px;">분리수거 내놓기</div><span class="badge">매주</span></div>
+      <div class="row"><div class="chk"></div><div style="flex:1;font-size:14.5px;">아기 기저귀 사기</div></div>
+    </div>
+    <div class="memo"><strong style="color:#E5E7EB;">메모</strong><br>저녁에 남편이랑 장보기 목록 정리<br>아기 수면 시간 기록해 두기</div>
+  </div>
+</div>
+
+</body>
+</html>

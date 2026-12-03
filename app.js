@@ -46,7 +46,9 @@
     cloud: '<path d="M17.5 19H6.5A4.5 4.5 0 0 1 6 10.05 6.5 6.5 0 0 1 18.7 9.4 4.8 4.8 0 0 1 17.5 19z"/>',
     share: '<path d="M12 16V3M7.5 7.5L12 3l4.5 4.5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6h.01"/>',
-    moon: '<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'
+    moon: '<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    bookmark: '<path d="M6.5 3.6h11A1.9 1.9 0 0 1 19.4 5.5v15.3a.6.6 0 0 1-.93.5L12 17.4l-6.47 3.9a.6.6 0 0 1-.93-.5V5.5A1.9 1.9 0 0 1 6.5 3.6z"/>',
+    noteLine: '<rect x="4.6" y="3.6" width="14.8" height="16.8" rx="3.2"/><path d="M8.6 9.4h6.8M8.6 13.4h4.4"/>'
   };
   function icon(name, size = 18, sw = 1.9) {
     const p = P[name] || '';
@@ -65,9 +67,19 @@
     recurEnabled: false, recurUnit: 'day', recurInterval: 1, recurEndMode: 'count', recurCount: 5, recurUntil: ''
   });
 
+  /* 매일 고정 — 날짜와 무관하게 하나만 유지되는 고정 문장 */
+  function readPin() {
+    const v = store.get('pv3_pin', null);
+    if (!v) return '';
+    if (typeof v === 'string') return v;
+    return typeof v.text === 'string' ? v.text : '';
+  }
+
   const state = {
     todos: store.get('pv3_todos', []),
     notes: store.get('pv3_notes', []),
+    pin: readPin(),
+    pinDraft: '',
     selDate: todayKey(),
     weekAnchor: new Date(),
     addOpen: false,
@@ -300,6 +312,18 @@
     </div>`;
   }
 
+  /* ───────────── 매일 고정 ───────────── */
+  function pinBlockHtml() {
+    const t = (state.pin || '').trim();
+    return `<div class="pin-block">
+      <div class="pin-head">
+        <span class="pin-lbl">${icon('bookmark', 15, 1.9)}매일 고정</span>
+        <button class="pin-edit" data-act="pin-edit">수정</button>
+      </div>
+      <div class="pin-box${t ? '' : ' is-empty'}" data-act="pin-edit" role="button" tabindex="0" aria-label="매일 고정 내용 수정">${t ? esc(t) : '매일 기억하고 싶은 다짐이나 문장을 적어 두세요'}</div>
+    </div>`;
+  }
+
   function renderList() {
     els.list.style.paddingBottom = '';
     const all = dayTodos(state.selDate);
@@ -324,7 +348,8 @@
       html += norm.map(t => t.type === 'divider' ? dividerRow(t) : todoRow(t, 'norm')).join('');
       html += `</div>`;
     }
-    html += `<div class="memo-lbl">${icon('note', 13, 2)}메모
+    html += pinBlockHtml();
+    html += `<div class="memo-lbl">${icon('noteLine', 15, 1.9)}<span class="txt">메모</span>
       <button class="add" data-act="memo-new">${icon('plus', 11, 2.2)}추가</button></div>`;
     if (!dayNotes.length) {
       html += `<button class="memo-add" data-act="memo-new">${icon('plus', 12, 2.2)}이 날의 메모를 남겨 보세요</button>`;
@@ -704,6 +729,7 @@
     if (state.modal === 'calendar') html = calendarHtml();
     else if (state.modal === 'detail') html = detailHtml();
     else if (state.modal === 'memo') html = memoHtml();
+    else if (state.modal === 'pin') html = pinSheetHtml();
     else if (state.modal === 'search') html = searchHtml();
     else if (state.modal === 'more') html = moreHtml();
     else if (state.modal === 'data') html = dataHtml();
@@ -781,6 +807,18 @@
     return sheetWrap(note ? '메모 편집' : '메모 추가', fmtLong(state.selDate), body);
   }
 
+  function pinSheetHtml() {
+    const has = !!(state.pin || '').trim();
+    const body = `<textarea class="memo-ta" id="pinText" placeholder="매일 기억하고 싶은 다짐이나 문장을 적어 두세요">${esc(state.pinDraft)}</textarea>
+      <div class="sheet-info">여기에 적은 문장은 <b>날짜를 넘겨도</b> 그대로 남아요. 할 일과 메모는 날마다 바뀌어도 이 문장은 늘 같은 자리에 있어요.</div>
+      <div class="add-foot">
+        ${has ? `<button class="g-btn danger" data-act="pin-del">삭제</button>` : ''}
+        <button class="g-btn" data-act="close-modal">취소</button>
+        <button class="p-btn" data-act="pin-save">저장</button>
+      </div>`;
+    return sheetWrap(`<span style="display:inline-flex;align-items:center;gap:6px"><span style="color:#7B6EE0;display:inline-flex">${icon('bookmark', 16, 1.9)}</span>매일 고정</span>`, '날짜가 바뀌어도 이 내용은 그대로 남아요', body);
+  }
+
   function searchHtml() {
     return sheetWrap('검색', '할 일과 메모를 한 번에 찾아요', `<div class="search-head">${icon('search', 16)}<input class="search-in" id="searchInput" placeholder="검색어를 입력하세요" value="${esc(state.searchQ)}" autocomplete="off"/></div><div class="search-results" id="searchResults">${searchResultsHtml()}</div>`);
   }
@@ -819,7 +857,7 @@
   function dataHtml() {
     const body = `
       <button class="row-btn" data-act="export-json"><div class="ico" style="background:#EDE8FB">${icon('upload', 19)}</div>
-        <div class="rb-t"><span class="rb-title">백업 파일 내보내기</span><span class="rb-desc">할 일·메모 전체를 JSON 파일로 저장합니다</span></div></button>
+        <div class="rb-t"><span class="rb-title">백업 파일 내보내기</span><span class="rb-desc">할 일·메모·매일 고정을 JSON 파일로 저장합니다</span></div></button>
       <button class="row-btn" data-act="import-json"><div class="ico" style="background:#DFF0FB">${icon('download', 19)}</div>
         <div class="rb-t"><span class="rb-title">백업 파일 불러오기</span><span class="rb-desc">기존 데이터가 백업 파일로 교체됩니다</span></div></button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none"/>
@@ -896,6 +934,8 @@
     if (memoTitle) memoTitle.addEventListener('input', e => { state.memoDraft.title = e.target.value; });
     const memoText = document.getElementById('memoText');
     if (memoText) memoText.addEventListener('input', e => { state.memoDraft.text = e.target.value; });
+    const pinText = document.getElementById('pinText');
+    if (pinText) pinText.addEventListener('input', e => { state.pinDraft = e.target.value; });
 
     const si = document.getElementById('searchInput');
     if (si) {
@@ -962,7 +1002,7 @@
 
   /* ───────────── data backup ───────────── */
   function doExport() {
-    const payload = { version: 1, exportedAt: new Date().toISOString(), todos: state.todos, notes: state.notes };
+    const payload = { version: 2, exportedAt: new Date().toISOString(), todos: state.todos, notes: state.notes, pin: state.pin || '' };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -981,6 +1021,13 @@
         const data = JSON.parse(ev.target.result);
         if (!Array.isArray(data.todos) || !Array.isArray(data.notes)) { toast('파일 형식이 올바르지 않아요', 'x'); return; }
         state.todos = data.todos; state.notes = data.notes;
+        // 매일 고정: 백업에 pin 필드가 있을 때만 복원 (예전 백업으로 지워지지 않게)
+        if (Object.prototype.hasOwnProperty.call(data, 'pin')) {
+          const raw = data.pin;
+          const pin = typeof raw === 'string' ? raw : (raw && typeof raw.text === 'string' ? raw.text : '');
+          state.pin = pin;
+          store.set('pv3_pin', { text: pin });
+        }
         saveTodos(); saveNotes();
         state.modal = null;
         renderAll();
@@ -988,6 +1035,27 @@
       } catch (err) { toast('파일을 읽을 수 없어요', 'x'); }
     };
     reader.readAsText(file);
+  }
+
+  /* ───────────── 매일 고정 ───────────── */
+  function openPin() { state.pinDraft = state.pin || ''; state.modal = 'pin'; renderModals(); }
+
+  function savePinSheet() {
+    const t = (state.pinDraft || '').trim();
+    state.pin = t;
+    store.set('pv3_pin', { text: t });
+    state.modal = null;
+    renderAll();
+    if (t) toast('매일 고정을 저장했어요', 'check');
+    else toast('매일 고정을 비웠어요', 'trash');
+  }
+
+  function deletePin() {
+    state.pin = ''; state.pinDraft = '';
+    store.set('pv3_pin', { text: '' });
+    state.modal = null;
+    renderAll();
+    toast('매일 고정을 삭제했어요', 'trash');
   }
 
   /* ───────────── memos ───────────── */
@@ -1262,6 +1330,9 @@
       case 'detail-save': saveDetail(); break;
       case 'detail-del': { const id = state.detailId; state.modal = null; delTodo(id); toast('삭제했어요', 'trash'); break; }
       case 'memo-new': openModal('memo'); break;
+      case 'pin-edit': openPin(); break;
+      case 'pin-save': savePinSheet(); break;
+      case 'pin-del': deletePin(); break;
       case 'memo-edit': state.memoId = el.dataset.id; { const n = state.notes.find(x => x.id === el.dataset.id); state.memoDraft = { title: n ? n.title : '', text: n ? n.text : '' }; } state.modal = 'memo'; renderModals(); break;
       case 'memo-del': state.notes = state.notes.filter(n => n.id !== el.dataset.id); saveNotes(); renderAll(); toast('메모를 삭제했어요', 'trash'); break;
       case 'memo-save': saveMemo(); break;
@@ -1313,6 +1384,7 @@
   /* keyboard: Esc closes sheet */
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && state.modal) closeModal();
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.dataset && e.target.dataset.act === 'pin-edit') { e.preventDefault(); openPin(); }
     if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openModal('search'); }
   });
 

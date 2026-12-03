@@ -1,5 +1,5 @@
 /* 데일리 플래너 service worker — offline shell + Web Push */
-const CACHE = 'daily-planner-v4';
+const CACHE = 'daily-planner-v5';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './push-config.js',
   './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'

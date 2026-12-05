@@ -67,18 +67,32 @@
     recurEnabled: false, recurUnit: 'day', recurInterval: 1, recurEndMode: 'count', recurCount: 5, recurUntil: ''
   });
 
-  /* 매일 고정 — 날짜와 무관하게 하나만 유지되는 고정 문장 */
-  function readPin() {
-    const v = store.get('pv3_pin', null);
-    if (!v) return '';
-    if (typeof v === 'string') return v;
-    return typeof v.text === 'string' ? v.text : '';
+  /* 매일 고정 — 날짜와 무관하게 유지되는 다짐 항목 목록
+     예전 형식(pv3_pin = { text } 또는 문자열)은 줄바꿈으로 나눠 항목으로 옮긴다. */
+  const PIN_MAX = 60;
+  function mkPinItem(text) { return { id: 'p' + uid(), text: String(text) }; }
+  function splitPinText(t) {
+    return String(t == null ? '' : t).replace(/\r/g, '').split('\n').map(s => s.trim()).filter(Boolean);
   }
+  function normalizePinItems(v) {
+    if (!v) return [];
+    if (typeof v === 'string') return splitPinText(v).map(mkPinItem);
+    if (Array.isArray(v.items)) {
+      return v.items
+        .map(it => typeof it === 'string' ? it : (it && typeof it.text === 'string' ? it.text : ''))
+        .map(s => String(s).trim()).filter(Boolean).map(mkPinItem);
+    }
+    if (typeof v.text === 'string') return splitPinText(v.text).map(mkPinItem);
+    return [];
+  }
+  function readPinItems() { return normalizePinItems(store.get('pv3_pin', null)); }
 
   const state = {
     todos: store.get('pv3_todos', []),
     notes: store.get('pv3_notes', []),
-    pin: readPin(),
+    pinItems: readPinItems(),
+    pinEditing: null,   /* 수정 중인 항목 id */
+    pinAdding: false,   /* 헤더 + 추가 로 열린 입력 줄 */
     pinDraft: '',
     selDate: todayKey(),
     weekAnchor: new Date(),
@@ -312,15 +326,54 @@
     </div>`;
   }
 
-  /* ───────────── 매일 고정 ───────────── */
+  /* ───────────── 매일 고정 (항목형) ───────────── */
+  function pinItemsHtml() {
+    if (!state.pinItems.length) {
+      return state.pinAdding ? '' : `<button class="pin-empty" type="button" data-act="pin-add-start">매일 지키고 싶은 다짐을 적어 보세요</button>`;
+    }
+    return state.pinItems.map(it => {
+      if (state.pinEditing === it.id) {
+        return `<div class="pin-item is-open" data-id="${it.id}">
+          <div class="pin-row">
+            <span class="pin-bullet"></span>
+            <div class="pin-tx is-edit" contenteditable="true" role="textbox" aria-label="다짐 수정" data-pinedit="${it.id}">${esc(it.text)}</div>
+          </div>
+          <div class="pin-acts">
+            <button class="pin-act del" type="button" data-act="pin-del" data-id="${it.id}">삭제</button>
+            <button class="pin-act save" type="button" data-act="pin-save-item" data-id="${it.id}">저장</button>
+          </div>
+        </div>`;
+      }
+      return `<div class="pin-item" data-id="${it.id}">
+        <div class="pin-row">
+          <span class="pin-bullet"></span>
+          <button class="pin-tx" type="button" data-act="pin-open" data-id="${it.id}">${esc(it.text)}</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function pinNewHtml() {
+    if (!state.pinAdding) return '';
+    return `<div class="pin-new${state.pinDraft ? '' : ' is-blank'}" id="pinNew">
+      <span class="pin-new-dot"></span>
+      <div class="pin-new-in" id="pinNewText" contenteditable="true" role="textbox" aria-label="다짐 추가" data-ph="다짐 추가...">${esc(state.pinDraft)}</div>
+      <button class="pin-new-ok" type="button" data-act="pin-add-ok" aria-label="추가">${icon('check', 13, 2.6)}</button>
+    </div>`;
+  }
+
   function pinBlockHtml() {
-    const t = (state.pin || '').trim();
-    return `<div class="pin-block">
+    const n = state.pinItems.length;
+    return `<div class="pin-block" id="pinBlock">
       <div class="pin-head">
-        <span class="pin-lbl">${icon('bookmark', 15, 1.9)}매일 고정</span>
-        <button class="pin-edit" data-act="pin-edit">수정</button>
+        <span class="pin-lbl">${icon('bookmark', 15, 1.9)}<span>매일 고정</span></span>
+        ${n ? `<span class="pin-cnt" id="pinCnt">${n}</span>` : ''}
+        <button class="pin-addbtn${state.pinAdding ? ' is-open' : ''}" type="button" data-act="pin-add-toggle" aria-label="매일 고정 항목 추가">${icon('plus', 11, 2.2)}추가</button>
       </div>
-      <div class="pin-box${t ? '' : ' is-empty'}" data-act="pin-edit" role="button" tabindex="0" aria-label="매일 고정 내용 수정">${t ? esc(t) : '매일 기억하고 싶은 다짐이나 문장을 적어 두세요'}</div>
+      <div class="pin-box${n ? '' : ' is-empty'}" id="pinBox">
+        <div class="pin-list" id="pinList">${pinItemsHtml()}</div>
+        ${pinNewHtml()}
+      </div>
     </div>`;
   }
 
@@ -729,7 +782,6 @@
     if (state.modal === 'calendar') html = calendarHtml();
     else if (state.modal === 'detail') html = detailHtml();
     else if (state.modal === 'memo') html = memoHtml();
-    else if (state.modal === 'pin') html = pinSheetHtml();
     else if (state.modal === 'search') html = searchHtml();
     else if (state.modal === 'more') html = moreHtml();
     else if (state.modal === 'data') html = dataHtml();
@@ -805,18 +857,6 @@
       <textarea class="memo-ta" id="memoText" placeholder="메모를 입력하세요...">${esc(d.text)}</textarea>
       <div class="add-foot"><button class="g-btn" data-act="close-modal">취소</button><button class="p-btn" data-act="memo-save">저장</button></div>`;
     return sheetWrap(note ? '메모 편집' : '메모 추가', fmtLong(state.selDate), body);
-  }
-
-  function pinSheetHtml() {
-    const has = !!(state.pin || '').trim();
-    const body = `<textarea class="memo-ta" id="pinText" placeholder="매일 기억하고 싶은 다짐이나 문장을 적어 두세요">${esc(state.pinDraft)}</textarea>
-      <div class="sheet-info">여기에 적은 문장은 <b>날짜를 넘겨도</b> 그대로 남아요. 할 일과 메모는 날마다 바뀌어도 이 문장은 늘 같은 자리에 있어요.</div>
-      <div class="add-foot">
-        ${has ? `<button class="g-btn danger" data-act="pin-del">삭제</button>` : ''}
-        <button class="g-btn" data-act="close-modal">취소</button>
-        <button class="p-btn" data-act="pin-save">저장</button>
-      </div>`;
-    return sheetWrap(`<span style="display:inline-flex;align-items:center;gap:6px"><span style="color:#7B6EE0;display:inline-flex">${icon('bookmark', 16, 1.9)}</span>매일 고정</span>`, '날짜가 바뀌어도 이 내용은 그대로 남아요', body);
   }
 
   function searchHtml() {
@@ -934,8 +974,6 @@
     if (memoTitle) memoTitle.addEventListener('input', e => { state.memoDraft.title = e.target.value; });
     const memoText = document.getElementById('memoText');
     if (memoText) memoText.addEventListener('input', e => { state.memoDraft.text = e.target.value; });
-    const pinText = document.getElementById('pinText');
-    if (pinText) pinText.addEventListener('input', e => { state.pinDraft = e.target.value; });
 
     const si = document.getElementById('searchInput');
     if (si) {
@@ -1002,7 +1040,8 @@
 
   /* ───────────── data backup ───────────── */
   function doExport() {
-    const payload = { version: 2, exportedAt: new Date().toISOString(), todos: state.todos, notes: state.notes, pin: state.pin || '' };
+    const pinTexts = state.pinItems.map(i => i.text);
+    const payload = { version: 3, exportedAt: new Date().toISOString(), todos: state.todos, notes: state.notes, pin: { text: pinTexts.join('\n'), items: pinTexts } };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -1022,11 +1061,13 @@
         if (!Array.isArray(data.todos) || !Array.isArray(data.notes)) { toast('파일 형식이 올바르지 않아요', 'x'); return; }
         state.todos = data.todos; state.notes = data.notes;
         // 매일 고정: 백업에 pin 필드가 있을 때만 복원 (예전 백업으로 지워지지 않게)
+        // 예전 형식(pin: '문장', { text })과 새 형식({ items }) 모두 읽는다.
         if (Object.prototype.hasOwnProperty.call(data, 'pin')) {
-          const raw = data.pin;
-          const pin = typeof raw === 'string' ? raw : (raw && typeof raw.text === 'string' ? raw.text : '');
-          state.pin = pin;
-          store.set('pv3_pin', { text: pin });
+          state.pinItems = normalizePinItems(data.pin);
+          state.pinEditing = null;
+          state.pinAdding = false;
+          state.pinDraft = '';
+          savePinItems();
         }
         saveTodos(); saveNotes();
         state.modal = null;
@@ -1037,25 +1078,123 @@
     reader.readAsText(file);
   }
 
-  /* ───────────── 매일 고정 ───────────── */
-  function openPin() { state.pinDraft = state.pin || ''; state.modal = 'pin'; renderModals(); }
-
-  function savePinSheet() {
-    const t = (state.pinDraft || '').trim();
-    state.pin = t;
-    store.set('pv3_pin', { text: t });
-    state.modal = null;
-    renderAll();
-    if (t) toast('매일 고정을 저장했어요', 'check');
-    else toast('매일 고정을 비웠어요', 'trash');
+  /* ───────────── 매일 고정 — 추가·수정·삭제 ───────────── */
+  function savePinItems() {
+    const texts = state.pinItems.map(i => i.text);
+    store.set('pv3_pin', { items: state.pinItems, text: texts.join('\n') });
   }
 
-  function deletePin() {
-    state.pin = ''; state.pinDraft = '';
-    store.set('pv3_pin', { text: '' });
-    state.modal = null;
-    renderAll();
-    toast('매일 고정을 삭제했어요', 'trash');
+  function readPinElText(el) {
+    return (el ? (el.innerText || el.textContent || '') : '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function renderPin(focus) {
+    const cur = document.getElementById('pinBlock');
+    if (!cur) { renderList(); return; }
+    const tmp = document.createElement('div');
+    tmp.innerHTML = pinBlockHtml();
+    cur.parentNode.replaceChild(tmp.firstElementChild, cur);
+    if (focus === 'edit' && state.pinEditing) focusPinEdit(state.pinEditing);
+    if (focus === 'add') focusPinAdd();
+  }
+
+  function focusPinEdit(id) {
+    const node = document.querySelector(`[data-pinedit="${id}"]`);
+    if (!node) return;
+    const put = () => {
+      if (state.pinEditing !== id || !node.isConnected) return;
+      node.focus({ preventScroll: true });
+      const r = document.createRange();
+      r.selectNodeContents(node); r.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+    };
+    requestAnimationFrame(put);
+    setTimeout(put, 70);
+  }
+
+  function focusPinAdd() {
+    const node = document.getElementById('pinNewText');
+    if (!node) return;
+    const put = () => {
+      if (!state.pinAdding || !node.isConnected) return;
+      node.focus({ preventScroll: true });
+      const r = document.createRange();
+      r.selectNodeContents(node); r.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+    };
+    requestAnimationFrame(put);
+    setTimeout(put, 70);
+  }
+
+  function openPinAdd() {
+    state.pinAdding = true;
+    renderPin('add');
+  }
+
+  function closePinAdd() {
+    const node = document.getElementById('pinNewText');
+    state.pinAdding = false;
+    state.pinDraft = '';
+    if (node) node.textContent = '';
+    renderPin();
+  }
+
+  function addPinItem() {
+    const el = document.getElementById('pinNewText');
+    const t = (el ? readPinElText(el) : state.pinDraft).slice(0, PIN_MAX);
+    if (!t) { if (el) el.focus(); return; }
+    state.pinItems.push(mkPinItem(t));
+    state.pinDraft = '';
+    savePinItems();
+    renderPin('add');          /* 이어서 여러 개 적을 수 있게 입력 줄은 열어 둔다 */
+    toast('다짐을 추가했어요', 'check');
+  }
+
+  function findPinItem(id) { return state.pinItems.find(x => x.id === id); }
+
+  function startPinEdit(id) {
+    if (state.pinEditing === id) return;
+    commitPinEdit();           /* 열려 있던 항목은 먼저 저장 */
+    const addEl = document.getElementById('pinNewText');
+    if (addEl) state.pinDraft = readPinElText(addEl);
+    state.pinAdding = false;
+    state.pinEditing = id;
+    renderPin('edit');
+  }
+
+  function commitPinEdit() {
+    if (!state.pinEditing) return;
+    const id = state.pinEditing;
+    const node = document.querySelector(`[data-pinedit="${id}"]`);
+    if (!node) { state.pinEditing = null; renderPin(); return; }
+    const it = findPinItem(id);
+    const t = readPinElText(node).slice(0, PIN_MAX);
+    state.pinEditing = null;
+    if (!it) { renderPin(); return; }
+    if (!t) { renderPin(); return; }          /* 비우고 저장하면 그냥 원래대로 */
+    if (t !== it.text) { it.text = t; savePinItems(); toast('다짐을 수정했어요', 'check'); }
+    renderPin();
+  }
+
+  function cancelPinEdit() {
+    state.pinEditing = null;
+    renderPin();
+  }
+
+  function removePinItem(id) {
+    const it = findPinItem(id);
+    if (!it) return;
+    const row = document.querySelector(`.pin-item[data-id="${id}"]`);
+    state.pinItems = state.pinItems.filter(x => x.id !== id);
+    state.pinEditing = null;
+    savePinItems();
+    if (row) {
+      row.classList.add('removing');
+      setTimeout(() => renderPin(), 150);
+    } else renderPin();
+    toast('다짐을 삭제했어요', 'trash');
   }
 
   /* ───────────── memos ───────────── */
@@ -1330,9 +1469,15 @@
       case 'detail-save': saveDetail(); break;
       case 'detail-del': { const id = state.detailId; state.modal = null; delTodo(id); toast('삭제했어요', 'trash'); break; }
       case 'memo-new': openModal('memo'); break;
-      case 'pin-edit': openPin(); break;
-      case 'pin-save': savePinSheet(); break;
-      case 'pin-del': deletePin(); break;
+      case 'pin-add-toggle':
+        if (state.pinAdding) closePinAdd();
+        else { commitPinEdit(); openPinAdd(); }
+        break;
+      case 'pin-add-start': commitPinEdit(); openPinAdd(); break;
+      case 'pin-add-ok': addPinItem(); break;
+      case 'pin-open': startPinEdit(el.dataset.id); break;
+      case 'pin-save-item': state.pinEditing = el.dataset.id; commitPinEdit(); break;
+      case 'pin-del': removePinItem(el.dataset.id); break;
       case 'memo-edit': state.memoId = el.dataset.id; { const n = state.notes.find(x => x.id === el.dataset.id); state.memoDraft = { title: n ? n.title : '', text: n ? n.text : '' }; } state.modal = 'memo'; renderModals(); break;
       case 'memo-del': state.notes = state.notes.filter(n => n.id !== el.dataset.id); saveNotes(); renderAll(); toast('메모를 삭제했어요', 'trash'); break;
       case 'memo-save': saveMemo(); break;
@@ -1381,10 +1526,28 @@
     ta.remove();
   }
 
-  /* keyboard: Esc closes sheet */
+  /* keyboard: 매일 고정 입력행·수정 Enter/Escape, Esc closes sheet */
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (!t || t.id !== 'pinNewText') return;
+    state.pinDraft = readPinElText(t);
+    const wrap = document.getElementById('pinNew');
+    if (wrap) wrap.classList.toggle('is-blank', !state.pinDraft);
+  });
+
   document.addEventListener('keydown', e => {
+    const t = e.target;
+    if (t && t.id === 'pinNewText') {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addPinItem(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closePinAdd(); }
+      return;
+    }
+    if (t && t.dataset && t.dataset.pinedit) {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); commitPinEdit(); }
+      else if (e.key === 'Escape') { e.preventDefault(); cancelPinEdit(); }
+      return;
+    }
     if (e.key === 'Escape' && state.modal) closeModal();
-    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.dataset && e.target.dataset.act === 'pin-edit') { e.preventDefault(); openPin(); }
     if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openModal('search'); }
   });
 

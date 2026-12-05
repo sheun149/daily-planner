@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>데일리 플래너 — 매일 고정 항목형 시안</title>
+<link rel="stylesheet" href="../styles.css">
+<style>
+  /* ══ 미리보기 크롬 (앱 화면 아님) ══ */
+  body{background:#fff}
+  .pv{height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto;width:100%}
+  .pv-bar{flex-shrink:0;display:flex;align-items:center;gap:7px;height:34px;padding:0 14px;
+    background:#fff;border-bottom:1px solid #F2F0FB}
+  .pv-tag{font-size:9.5px;font-weight:800;color:#fff;background:var(--grad2);padding:2.5px 7px;border-radius:999px;letter-spacing:.02em;flex-shrink:0}
+  .pv-desc{flex:1;min-width:0;font-size:10.5px;font-weight:650;color:var(--ink3);letter-spacing:-.2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pv-demo{flex-shrink:0;height:22px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:#fff;
+    color:#7458B8;font-size:10px;font-weight:750;white-space:nowrap;letter-spacing:-.1px}
+  .pv-demo:active{background:var(--lav-soft)}
+  .phone{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;
+    background:var(--bg);overflow:hidden;overflow-x:hidden;width:100%;max-width:520px;margin:0 auto}
+
+  /* ══ 매일 고정 — 한 줄씩 항목형 ══ */
+  .pin-block{margin:16px 0 2px}
+  .pin-head{display:flex;align-items:center;gap:5px;margin-bottom:6px}
+  .pin-lbl{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;
+    color:#7B6EE0;letter-spacing:-.25px;white-space:nowrap}
+  .pin-lbl svg{flex-shrink:0;transform:translateY(-.5px)}
+  .pin-cnt{margin-left:auto;min-width:19px;text-align:center;font-size:10px;font-weight:750;color:#9A94B8;
+    background:var(--memo);border-radius:999px;padding:2px 7px;line-height:1.4;letter-spacing:-.1px}
+
+  .pin-box{background:var(--memo);border-radius:12px;padding:5px 7px 5px 10px;
+    box-shadow:inset 0 0 0 1px rgba(140,120,220,.045)}
+  .pin-list{display:flex;flex-direction:column}
+  .pin-item,.pin-add{display:grid;grid-template-columns:4px minmax(0,1fr) 26px;column-gap:8px;align-items:center}
+  .pin-item{min-height:31px;transition:opacity .15s,transform .15s}
+  .pin-item.removing{opacity:0;transform:translateX(-4px)}
+  .pin-bullet{width:4px;height:4px;border-radius:50%;background:#A79CE6;flex-shrink:0;margin-left:1px}
+  .pin-tx{text-align:left;font-size:13.5px;font-weight:550;color:var(--ink2);letter-spacing:-.15px;
+    line-height:1.4;padding:5px 0;word-break:break-word;outline:none;background:none}
+  .pin-tx:active{color:#2E2856}
+  .pin-tx.is-edit{color:var(--ink);border-bottom:1px solid #C9BEF0;padding-bottom:4px;caret-color:#8B7DC8}
+  .pin-del{width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:#BCB4DA;
+    border-radius:8px;flex-shrink:0;transition:color .14s,background .14s}
+  .pin-del:active,.pin-del:hover{color:#C069A0;background:rgba(255,255,255,.75)}
+  .pin-empty{font-size:12.5px;font-weight:550;color:#A9A4C0;letter-spacing:-.1px;
+    padding:7px 0 6px;line-height:1.4}
+
+  .pin-add{border-top:1px solid rgba(147,131,215,.13);margin-top:1px;padding:2px 0 2px}
+  .pin-box.is-empty .pin-add{border-top:0;margin-top:0}
+  .pin-add-dot{width:4px;flex-shrink:0}
+  .pin-add-in{min-height:27px;font-size:13px;font-weight:550;color:var(--ink2);letter-spacing:-.1px;
+    line-height:1.4;padding:5px 0;outline:none;word-break:break-word;caret-color:#8B7DC8}
+  .pin-add-in:empty::before{content:attr(data-ph);color:#A9A4C0;font-weight:550}
+  .pin-add-in:focus:empty::before{color:#B8B1D2}
+  .pin-add-plus{width:26px;height:26px;display:flex;align-items:center;justify-content:center;
+    color:#A397DE;border-radius:8px;flex-shrink:0;transition:color .14s,background .14s}
+  .pin-add-plus:active,.pin-add-plus:hover{color:#7458B8;background:rgba(255,255,255,.75)}
+
+  .toast{z-index:90}
+</style>
+</head>
+<body>
+<div class="pv">
+  <div class="pv-bar">
+    <span class="pv-tag">시안</span>
+    <span class="pv-desc">한 줄씩 추가 · 탭해서 수정 · × 삭제</span>
+    <button class="pv-demo" type="button" id="pvDemo">12/4 보기</button>
+  </div>
+  <div class="phone" id="phone"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var LS_KEY = 'dp-preview-pin-items-v1';
+  var SAMPLES = ['물 1.5L 마시기', '영양제 챙겨 먹기', '잠들기 전 스트레칭'];
+
+  /* ── 아이콘 (앱과 같은 24 뷰박스 라인 SVG) ── */
+  var IC = {
+    bookmark: '<path d="M6.5 3.6h11A1.9 1.9 0 0 1 19.4 5.5v15.3a.6.6 0 0 1-.93.5L12 17.4l-6.47 3.9a.6.6 0 0 1-.93-.5V5.5A1.9 1.9 0 0 1 6.5 3.6z"/>',
+    bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>',
+    repeat: '<path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/>',
+    x: '<path d="M18 6L6 18M6 6l12 12"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    star: '<path d="M12 2.6l2.95 5.98 6.6.96-4.78 4.66 1.13 6.57L12 17.67l-5.9 3.1 1.13-6.57L2.45 9.54l6.6-.96L12 2.6z"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+    cal: '<rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M21 21l-4.4-4.4"/>',
+    more: '<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/>',
+    left: '<path d="M15 18l-6-6 6-6"/>',
+    grip: '<circle cx="9" cy="6" r="1.1"/><circle cx="15" cy="6" r="1.1"/><circle cx="9" cy="12" r="1.1"/><circle cx="15" cy="12" r="1.1"/><circle cx="9" cy="18" r="1.1"/><circle cx="15" cy="18" r="1.1"/>',
+    copy: '<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>',
+    note: '<rect x="4.6" y="3.6" width="14.8" height="16.8" rx="3.2"/><path d="M8.6 9.4h6.8M8.6 13.4h4.4"/>'
+  };
+  function ic(name, size, sw){
+    return '<svg width="' + (size || 18) + '" height="' + (size || 18) + '" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="' + (sw || 1.9) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      (IC[name] || '') + '</svg>';
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+
+  /* ── 데이터 ── */
+  var WEEK = [
+    { dw: '일', dn: '29', dot: '' },
+    { dw: '월', dn: '30', dot: '' },
+    { dw: '화', dn: '1',  dot: 'done' },
+    { dw: '수', dn: '2',  dot: 'done' },
+    { dw: '목', dn: '3',  dot: 'done' },
+    { dw: '금', dn: '4',  dot: '' },
+    { dw: '토', dn: '5',  dot: 'todo' }
+  ];
+
+  var DAYS = {
+    d5: {
+      label: '12월 5일 (토)', selIdx: 6, isToday: true,
+      imp: [{ t: '병원 예약 전화하기 (오전)', rem: '10:30', hl: 'hl-yellow' }],
+      todo: [
+        { t: '아기 분유 180ml 먹이기', done: true },
+        { t: '분리수거 내놓기', recur: '매주' },
+        { t: '한약 공부 《30처방》 30분', hl: 'hl-sky' }
+      ],
+      memo: { title: '오늘 메모', body: '저녁에 남편이랑 장보기 목록 정리\n아기 수면 시간 기록해 두기' }
+    },
+    d4: {
+      label: '12월 4일 (금)', selIdx: 5, isToday: false,
+      imp: [{ t: '한약 공부 《30처방》 30분', rem: '09:00' }],
+      todo: [
+        { t: '아기 예방접종 수첩 챙기기' },
+        { t: '저녁 장보기 — 두부·계란·바나나' },
+        { t: '유선청소기 필터 빨기' }
+      ],
+      memo: { title: '내일 메모', body: '예방접종 9시 30분 — 수첩·보호자 확인서\n장보기 목록 캡처해 두기' }
+    }
+  };
+
+  var uidN = 0;
+  function mkItem(text){ uidN++; return { id: 'p' + uidN + Date.now().toString(36).slice(-3), text: text }; }
+
+  function loadItems(){
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        var a = JSON.parse(raw);
+        if (Array.isArray(a) && a.every(function(s){ return typeof s === 'string'; })) {
+          return a.map(function(s){ return mkItem(s); });
+        }
+      }
+    } catch(e){}
+    return null;
+  }
+
+  var state = { day: 'd5', items: loadItems() || SAMPLES.map(mkItem), editing: null };
+
+  function save(){
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state.items.map(function(i){ return i.text; }))); } catch(e){}
+  }
+
+  /* ── 토스트 ── */
+  var toastTimer = null;
+  function toast(msg){
+    var old = document.querySelector('.toast');
+    if (old) old.remove();
+    var el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = ic('check', 14, 2.4) + '<span>' + esc(msg) + '</span>';
+    document.body.appendChild(el);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.remove(); }, 1900);
+  }
+
+  /* ── 매일 고정 블록 ── */
+  function pinItemsHtml(){
+    if (!state.items.length) {
+      return '<div class="pin-empty">매일 지키고 싶은 다짐을 하나씩 적어 보세요</div>';
+    }
+    return state.items.map(function(it){
+      var editing = state.editing === it.id;
+      var cell = editing
+        ? '<div class="pin-tx is-edit" contenteditable="true" role="textbox" data-edit="' + it.id + '">' + esc(it.text) + '</div>'
+        : '<button class="pin-tx" type="button" data-edit-start="' + it.id + '">' + esc(it.text) + '</button>';
+      return '<div class="pin-item" data-id="' + it.id + '">' +
+        '<span class="pin-bullet"></span>' + cell +
+        '<button class="pin-del" type="button" data-del="' + it.id + '" aria-label="삭제">' + ic('x', 12, 2.1) + '</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function pinBlockHtml(){
+    return '<div class="pin-block">' +
+      '<div class="pin-head">' +
+        '<span class="pin-lbl">' + ic('bookmark', 15, 1.9) + '<span>매일 고정</span></span>' +
+        (state.items.length ? '<span class="pin-cnt" id="pinCnt">' + state.items.length + '</span>' : '') +
+      '</div>' +
+      '<div class="pin-box' + (state.items.length ? '' : ' is-empty') + '" id="pinBox">' +
+        '<div class="pin-list" id="pinList">' + pinItemsHtml() + '</div>' +
+        '<div class="pin-add">' +
+          '<span class="pin-add-dot"></span>' +
+          '<div class="pin-add-in" id="pinAddText" contenteditable="true" role="textbox" ' +
+            'aria-label="다짐 추가" data-ph="다짐 추가..."></div>' +
+          '<button class="pin-add-plus" type="button" id="pinAddBtn" aria-label="다짐 추가">' + ic('plus', 13, 2.2) + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderPin(){
+    var list = document.getElementById('pinList');
+    if (!list) return;
+    list.innerHTML = pinItemsHtml();
+    var box = document.getElementById('pinBox');
+    if (box) box.classList.toggle('is-empty', !state.items.length);
+    var head = document.querySelector('.pin-head');
+    var cnt = document.getElementById('pinCnt');
+    if (head) {
+      if (state.items.length) {
+        if (!cnt) {
+          cnt = document.createElement('span');
+          cnt.className = 'pin-cnt';
+          cnt.id = 'pinCnt';
+          head.appendChild(cnt);
+        }
+        cnt.textContent = state.items.length;
+      } else if (cnt) {
+        cnt.parentNode.removeChild(cnt);
+      }
+    }
+  }
+
+  /* ── 앱 화면 ── */
+  function headerHtml(D){
+    return '<header class="hdr">' +
+      '<h1 class="hdr-title">데일리 플래너</h1>' +
+      '<div class="hdr-right">' +
+        '<span class="hdr-sub">2026.12</span>' +
+        '<button class="today-btn' + (D.isToday ? ' is-today' : '') + '" type="button" data-a="today">오늘</button>' +
+        '<button class="icb bell on" type="button" aria-label="알림 설정">' + ic('bell', 19) + '</button>' +
+        '<button class="icb" type="button" aria-label="검색">' + ic('search', 19, 2) + '</button>' +
+        '<button class="icb" type="button" aria-label="더보기">' + ic('more', 20, 2) + '</button>' +
+      '</div>' +
+    '</header>';
+  }
+
+  function weekHtml(D){
+    var tabs = WEEK.map(function(d, i){
+      var sel = i === D.selIdx;
+      var dot = d.dot;
+      return '<div class="dtab' + (sel ? ' sel' : '') + (sel && D.isToday ? ' tod' : '') + '" data-a="datetab" data-i="' + i + '">' +
+        '<span class="dw">' + d.dw + '</span>' +
+        '<div class="dn-wrap"><span class="dn">' + d.dn + '</span></div>' +
+        '<div class="ddot-wrap"><i class="ddot' + (dot === 'done' ? ' done' : '') + '" style="' + (dot ? '' : 'opacity:0') + '"></i></div></div>';
+    }).join('');
+    return '<nav class="weekbar">' +
+      '<button class="wnav" type="button" aria-label="이전 주">' + ic('left', 16, 2.1) + '</button>' +
+      '<div class="day-tabs">' + tabs + '</div>' +
+      '<button class="cal-icb" type="button" aria-label="월간 달력">' + ic('cal', 18) + '</button>' +
+    '</nav>';
+  }
+
+  function dayHeadHtml(D){
+    var total = D.imp.length + D.todo.length;
+    var done = D.todo.filter(function(t){ return t.done; }).length;
+    return '<div class="day-head">' +
+      '<div class="day-left">' +
+        '<div class="day-title">' + D.label + '</div>' +
+        '<div class="day-sub"><b>' + (total - done) + '개 남음</b> · ' + done + '/' + total + ' 완료</div>' +
+      '</div>' +
+      '<div class="day-actions">' +
+        '<button class="pill" type="button">선택이동</button>' +
+        '<button class="pill" type="button">' + ic('minus', 12, 2.4) + '구분선</button>' +
+        '<button class="pill add" type="button">' + ic('plus', 12, 2.6) + '추가</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function rowHtml(t){
+    var tx = t.hl ? '<span class="hl ' + t.hl + '">' + esc(t.t) + '</span>' : esc(t.t);
+    var meta = '';
+    if (t.rem) meta += '<span class="badge sky">' + ic('bell', 9, 2.2) + t.rem + '</span>';
+    if (t.recur) meta += '<span class="badge lav">' + ic('repeat', 9, 2.2) + esc(t.recur) + '</span>';
+    return '<div class="row">' +
+      '<span class="grip">' + ic('grip', 15, 1) + '</span>' +
+      '<button class="check' + (t.done ? ' done' : '') + '" type="button" aria-label="완료">' + (t.done ? ic('check', 12, 3.2) : '') + '</button>' +
+      '<div class="row-main"><span class="tx' + (t.done ? ' done' : '') + '">' + tx + '</span>' +
+        (meta ? '<div class="meta">' + meta + '</div>' : '') +
+      '</div>' +
+      '<button class="copy" type="button" aria-label="복사">' + ic('copy', 14, 1.8) + '</button>' +
+    '</div>';
+  }
+
+  function render(){
+    var D = DAYS[state.day];
+    var html = headerHtml(D) + weekHtml(D) + dayHeadHtml(D);
+    html += '<main class="scroll" id="scroll">';
+    html += '<div class="sec imp"><span class="sec-badge">' + ic('star', 11, 2) + '중요한 일</span><span class="cnt">' + D.imp.length + '</span></div>';
+    html += '<div class="rows">' + D.imp.map(rowHtml).join('') + '</div>';
+    html += '<div class="sec-gap"></div>';
+    html += '<div class="sec"><span class="sec-badge">' + ic('list', 11, 2) + '할 일</span><span class="cnt">' + D.todo.length + '</span></div>';
+    html += '<div class="rows">' + D.todo.map(rowHtml).join('') + '</div>';
+    html += pinBlockHtml();
+    html += '<div class="memo-lbl">' + ic('note', 15, 1.9) + '<span class="txt">메모</span>' +
+      '<button class="add" type="button">' + ic('plus', 11, 2.2) + '추가</button></div>';
+    html += '<div class="memo-item"><div class="memo-top"><div style="flex:1;min-width:0">' +
+      '<div class="memo-title">' + esc(D.memo.title) + '</div>' +
+      '<div class="memo-body">' + esc(D.memo.body) + '</div>' +
+      '</div><div class="memo-acts"><button class="memo-mini" type="button">편집</button>' +
+      '<button class="memo-mini" type="button" style="color:var(--danger)">삭제</button></div></div></div>';
+    html += '<div class="bottom-space"></div>';
+    html += '</main>';
+    document.getElementById('phone').innerHTML = html;
+    document.getElementById('pvDemo').textContent = state.day === 'd5' ? '12/4 보기' : '12/5 보기';
+  }
+
+  /* ── 항목 추가 / 수정 / 삭제 ── */
+  function addTextEl(){ return document.getElementById('pinAddText'); }
+  function readText(el){ return (el.innerText || el.textContent || '').replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+  function addItem(){
+    var el = addTextEl();
+    if (!el) return;
+    var t = readText(el).slice(0, 60);
+    if (!t) { el.focus(); return; }
+    state.items.push(mkItem(t));
+    save();
+    renderPin();
+    el.innerHTML = '';
+    el.focus();
+  }
+
+  function startEdit(id){
+    state.editing = id;
+    renderPin();
+    var node = document.querySelector('[data-edit="' + id + '"]');
+    if (!node) return;
+    /* 탭 기본 포커스 처리가 끝난 뒤에 커서를 앉힌다 */
+    function putCaret(){
+      if (state.editing !== id || !node.isConnected) return;
+      node.focus({ preventScroll: true });
+      var r = document.createRange();
+      r.selectNodeContents(node);
+      r.collapse(false);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+    }
+    requestAnimationFrame(putCaret);
+    setTimeout(putCaret, 80);
+  }
+
+  function commitEdit(node){
+    if (!node) return;
+    var id = node.getAttribute('data-edit');
+    var t = readText(node).slice(0, 60);
+    var it = state.items.filter(function(x){ return x.id === id; })[0];
+    state.editing = null;
+    if (!it) { renderPin(); return; }
+    if (!t) {
+      state.items = state.items.filter(function(x){ return x.id !== id; });
+      save(); renderPin(); toast('다짐을 삭제했어요');
+      return;
+    }
+    if (t !== it.text) { it.text = t; save(); toast('다짐을 수정했어요'); }
+    renderPin();
+  }
+
+  function cancelEdit(){
+    state.editing = null;
+    renderPin();
+  }
+
+  /* 진행 중인 인라인 수정을 지금 확정 (다른 항목 조작 전에) */
+  function flushEdit(){
+    if (!state.editing) return;
+    var node = document.querySelector('[data-edit="' + state.editing + '"]');
+    if (node) commitEdit(node);
+    else { state.editing = null; renderPin(); }
+  }
+
+  function removeItem(id, rowEl){
+    var it = state.items.filter(function(x){ return x.id === id; })[0];
+    if (!it) return;
+    state.items = state.items.filter(function(x){ return x.id !== id; });
+    save();
+    if (rowEl) {
+      rowEl.classList.add('removing');
+      setTimeout(function(){ renderPin(); }, 150);
+    } else {
+      renderPin();
+    }
+    toast('다짐을 삭제했어요');
+  }
+
+  function switchDay(next){
+    if (state.day === next) return;
+    state.editing = null;
+    state.day = next;
+    render();
+    toast('날짜를 넘겨도 고정한 다짐은 그대로예요');
+  }
+
+  /* ── 이벤트 ── */
+  /* 항목 조작은 pointerdown 에서 처리 — 수정 중 포커스 아웃/클릭 순서 충돌을 피한다 */
+  document.addEventListener('pointerdown', function(e){
+    if (e.button !== undefined && e.button > 0) return;
+    var el;
+
+    if ((el = e.target.closest('[data-del]'))) {
+      var row = el.closest('.pin-item');
+      flushEdit();
+      removeItem(el.getAttribute('data-del'), row);
+      return;
+    }
+
+    if ((el = e.target.closest('[data-edit-start]'))) {
+      var id = el.getAttribute('data-edit-start');
+      if (state.editing === id) return;
+      flushEdit();
+      startEdit(id);
+      return;
+    }
+
+    if (e.target.closest('#pinAddBtn')) {
+      flushEdit();
+      addItem();
+      return;
+    }
+  });
+
+  document.addEventListener('click', function(e){
+    var el;
+
+    if (e.target.closest('#pvDemo')) {
+      switchDay(state.day === 'd5' ? 'd4' : 'd5');
+      return;
+    }
+
+    if (e.target.closest('[data-a="today"]')) {
+      switchDay('d5');
+      return;
+    }
+
+    if ((el = e.target.closest('[data-a="datetab"]'))) {
+      var i = Number(el.getAttribute('data-i'));
+      if (i === 5) { switchDay('d4'); return; }
+      if (i === 6) { switchDay('d5'); return; }
+      toast('이 시안은 12월 4일 · 5일만 보여 줘요');
+      return;
+    }
+  });
+
+  document.addEventListener('keydown', function(e){
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+
+    if (t.id === 'pinAddText') {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        addItem();
+      }
+      return;
+    }
+
+    if (t.hasAttribute('data-edit')) {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        commitEdit(t);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        cancelEdit();
+      }
+      return;
+    }
+  });
+
+  document.addEventListener('focusout', function(e){
+    var t = e.target;
+    if (!t || !t.hasAttribute || !t.hasAttribute('data-edit')) return;
+    var id = t.getAttribute('data-edit');
+    setTimeout(function(){
+      if (state.editing !== id) return;
+      if (document.activeElement === t) return;      /* 커서가 돌아온 경우 */
+      if (!t.isConnected) { state.editing = null; renderPin(); return; }
+      commitEdit(t);
+    }, 140);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

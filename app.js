@@ -1170,7 +1170,7 @@
     const node = document.querySelector(`[data-pinedit="${id}"]`);
     if (!node) { state.pinEditing = null; renderPin(); return; }
     const it = findPinItem(id);
-    const t = readPinElText(node).slice(0, PIN_MAX);
+    const t = readPinElText(node);            /* 고쳐 쓴 글은 자르지 않는다(예전 긴 문장 보존) */
     state.pinEditing = null;
     if (!it) { renderPin(); return; }
     if (!t) { renderPin(); return; }          /* 비우고 저장하면 그냥 원래대로 */

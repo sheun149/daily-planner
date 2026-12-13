@@ -102,6 +102,8 @@
     selIds: new Set(),
     modal: null,
     detailId: null,
+    modalOpenedAt: 0,
+    modalSeen: null,
     detailForm: null,
     memoId: undefined,
     memoDraft: { title: '', text: '' },
@@ -187,23 +189,33 @@
 
   function bindWeekSwipe() {
     const el = document.getElementById('dayTabs');
-    if (!el) return;
+    if (!el || el._bound) return;
+    el._bound = true;
     let p = null;
+    /* setPointerCapture 를 쓰면 안드로이드 일부 브라우저에서 탭의 click 대상이 컨테이너로
+       바뀌어 날짜 선택이 씹힌다. 캡처 없이 스와이프만 감지한다. */
     el.addEventListener('pointerdown', e => {
       p = { x: e.clientX, y: e.clientY, dir: null };
-      try { el.setPointerCapture(e.pointerId); } catch (_) { }
     });
     el.addEventListener('pointermove', e => {
       if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
-      if (!p.dir && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) p.dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+      if (!p.dir && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) p.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v';
     });
     el.addEventListener('pointerup', e => {
       if (!p) return;
       const dx = e.clientX - p.x;
-      if (p.dir === 'h' && Math.abs(dx) > 32) shiftDay(dx < 0 ? 7 : -7);
+      if (p.dir === 'h' && Math.abs(dx) > 40) {
+        /* 주가 바뀌면 이어서 오는 click 이 예전 탭의 날짜를 골라 되돌리는 일을 막는다 */
+        el._noClick = true;
+        setTimeout(() => { el._noClick = false; }, 400);
+        shiftDay(dx < 0 ? 7 : -7);
+      }
       p = null;
     });
+    el.addEventListener('click', e => {
+      if (el._noClick) { e.stopPropagation(); e.preventDefault(); el._noClick = false; }
+    }, true);
     el.addEventListener('pointercancel', () => { p = null; });
   }
 
@@ -455,34 +467,42 @@
   }
 
   /* ───────────── row gestures ───────────── */
+  /* 탭 열기는 표준 click 으로 처리한다.
+     안드로이드(크롬·삼성인터넷)는 탭하는 동안 손가락 면적 때문에 8~10px 흔들리거나
+     스크롤 감지로 pointercancel 이 먼저 와서, 예전 pointerup 판정(7px)이 탭을 계속 놓쳤다.
+     또 pointerup 에서 모달을 열면 브라우저가 뒤따라 보내는 click 이 방금 깔린 오버레이에
+     떨어져 모달이 곧바로 닫혔다. → 스와이프만 포인터로 보고, 열기는 click 으로. */
+  const TAP_SLOP = 12;   /* 이만큼 움직이면 탭이 아니라 제스처로 본다(px) */
+  const SWIPE_X = 56;    /* 오른쪽으로 이만큼 밀면 내일로 */
+
   function bindRows() {
     els.list.querySelectorAll('.row-main[data-open]').forEach(el => {
-      let p = null, fired = false;
+      let p = null, moved = false, swiped = false;
       el.addEventListener('pointerdown', e => {
         p = { x: e.clientX, y: e.clientY, dir: null };
-        fired = false;
-        try { el.setPointerCapture(e.pointerId); } catch (_) { }
+        moved = false; swiped = false;
       });
       el.addEventListener('pointermove', e => {
-        if (!p || fired) return;
+        if (!p || swiped) return;
         const dx = e.clientX - p.x, dy = e.clientY - p.y;
-        if (!p.dir && (Math.abs(dx) > 7 || Math.abs(dy) > 7)) p.dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+        if (!moved && (Math.abs(dx) > TAP_SLOP || Math.abs(dy) > TAP_SLOP)) moved = true;
+        if (!p.dir && (Math.abs(dx) > TAP_SLOP || Math.abs(dy) > TAP_SLOP)) p.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v';
         if (p.dir !== 'h') return;
-        if (dx > 52) {
-          fired = true;
+        if (dx > SWIPE_X) {
+          swiped = true;
           const row = el.closest('.row');
           if (row) { row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 360); }
           moveTomorrow(el.dataset.open);
           if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { }
         }
       });
-      el.addEventListener('pointerup', e => {
-        if (!p) return;
-        const moved = Math.abs(e.clientX - p.x) > 7 || Math.abs(e.clientY - p.y) > 7;
-        if (!moved && !fired) openDetail(el.dataset.open);
-        p = null;
-      });
+      el.addEventListener('pointerup', () => { p = null; });
       el.addEventListener('pointercancel', () => { p = null; });
+      el.addEventListener('click', () => {
+        if (swiped) { swiped = false; return; }        /* 밀어서 옮긴 뒤 따라오는 click 무시 */
+        if (moved) { moved = false; return; }          /* 스와이프·스크롤이었으면 열지 않는다 */
+        openDetail(el.dataset.open);
+      });
     });
 
     els.list.querySelectorAll('.div-inner[data-divider]').forEach(el => {
@@ -532,6 +552,16 @@
       });
       el.addEventListener('pointermove', e => {
         if (!d) return;
+        /* 화면 위·아래 끝에 닿으면 스크롤을 굴려 긴 목록에서도 끝까지 옮길 수 있게 한다 */
+        const rect = els.list.getBoundingClientRect();
+        let delta = 0;
+        if (e.clientY < rect.top + 58 && els.list.scrollTop > 0) delta = -11;
+        else if (e.clientY > rect.bottom - 58) delta = 11;
+        if (delta) {
+          const before = els.list.scrollTop;
+          els.list.scrollTop = before + delta;
+          d.y -= (els.list.scrollTop - before);   /* 굴러간 만큼 기준점도 같이 움직인다 */
+        }
         d.dy = e.clientY - d.y;
         d.row.style.transform = `translateY(${d.dy}px)`;
         d.row.style.transition = 'none';
@@ -550,18 +580,23 @@
     });
 
     if (state.selMode) {
-      let p = null, adding = true, last = null;
+      let p = null, painting = false, last = null, adding = true;
       els.list.querySelectorAll('.sel-row').forEach(el => {
         el.addEventListener('pointerdown', e => {
           p = { x: e.clientX, y: e.clientY, moved: false };
+          painting = false;
           last = el.dataset.id;
           adding = !state.selIds.has(last);
           try { el.setPointerCapture(e.pointerId); } catch (_) { }
         });
         el.addEventListener('pointermove', e => {
           if (!p) return;
-          if (!p.moved && (Math.abs(e.clientX - p.x) > 8 || Math.abs(e.clientY - p.y) > 8)) p.moved = true;
-          if (!p.moved) return;
+          if (!p.moved && (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10)) {
+            p.moved = true;
+            painting = true;
+            applySel(last, adding);
+          }
+          if (!painting) return;
           const t = document.elementFromPoint(e.clientX, e.clientY);
           const row = t && t.closest('.sel-row');
           if (!row) return;
@@ -570,11 +605,13 @@
           last = id;
           applySel(id, adding);
         });
-        el.addEventListener('pointerup', () => {
-          if (p && !p.moved) applySel(el.dataset.id, !state.selIds.has(el.dataset.id));
-          p = null;
-        });
+        /* 선택 토글도 click 으로 처리한다 — 안드로이드에서 pointercancel 이 나도 탭이 살아남는다 */
+        el.addEventListener('pointerup', () => { p = null; });
         el.addEventListener('pointercancel', () => { p = null; });
+        el.addEventListener('click', () => {
+          if (painting) { painting = false; return; }
+          applySel(el.dataset.id, !state.selIds.has(el.dataset.id));
+        });
       });
     }
   }
@@ -777,7 +814,8 @@
     </div></div>`;
 
   function renderModals() {
-    if (!state.modal) { els.modals.innerHTML = ''; return; }
+    if (!state.modal) { els.modals.innerHTML = ''; state.modalSeen = null; return; }
+    if (state.modalSeen !== state.modal) { state.modalSeen = state.modal; state.modalOpenedAt = Date.now(); }
     let html = '';
     if (state.modal === 'calendar') html = calendarHtml();
     else if (state.modal === 'detail') html = detailHtml();
@@ -951,7 +989,12 @@
   function bindModal() {
     const root = els.modals;
     root.querySelectorAll('.overlay[data-close]').forEach(o => {
-      o.addEventListener('click', e => { if (e.target === o) closeModal(); });
+      o.addEventListener('click', e => {
+        if (e.target !== o) return;
+        /* 방금 열린 모달에 뒤따라 오는 click·연속 탭으로 곧바로 닫히지 않게 */
+        if (Date.now() - (state.modalOpenedAt || 0) < 350) return;
+        closeModal();
+      });
     });
     const detailText = document.getElementById('detailText');
     if (detailText) detailText.addEventListener('input', e => { state.detailForm.text = e.target.value; });
@@ -1109,6 +1152,7 @@
       const sel = window.getSelection();
       sel.removeAllRanges(); sel.addRange(r);
     };
+    put();                              /* 사용자 제스처 안에서 바로 포커스 — 안드로이드 키보드가 확실히 올라온다 */
     requestAnimationFrame(put);
     setTimeout(put, 70);
   }
@@ -1123,7 +1167,9 @@
       r.selectNodeContents(node); r.collapse(false);
       const sel = window.getSelection();
       sel.removeAllRanges(); sel.addRange(r);
+      if (node.scrollIntoView) try { node.scrollIntoView({ block: 'nearest' }); } catch (_) { }
     };
+    put();
     requestAnimationFrame(put);
     setTimeout(put, 70);
   }
@@ -1476,7 +1522,9 @@
       case 'pin-add-start': commitPinEdit(); openPinAdd(); break;
       case 'pin-add-ok': addPinItem(); break;
       case 'pin-open': startPinEdit(el.dataset.id); break;
-      case 'pin-save-item': state.pinEditing = el.dataset.id; commitPinEdit(); break;
+      case 'pin-save-item':
+        if (!state.pinEditing) state.pinEditing = el.dataset.id;   /* 편집 상태가 풀렸어도 저장은 되게 */
+        commitPinEdit(); break;
       case 'pin-del': removePinItem(el.dataset.id); break;
       case 'memo-edit': state.memoId = el.dataset.id; { const n = state.notes.find(x => x.id === el.dataset.id); state.memoDraft = { title: n ? n.title : '', text: n ? n.text : '' }; } state.modal = 'memo'; renderModals(); break;
       case 'memo-del': state.notes = state.notes.filter(n => n.id !== el.dataset.id); saveNotes(); renderAll(); toast('메모를 삭제했어요', 'trash'); break;

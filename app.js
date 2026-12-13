@@ -242,7 +242,7 @@
       <div class="day-actions">
         <button class="pill${state.selMode ? ' on' : ''}" data-act="toggle-select">${state.selMode ? '선택취소' : '선택이동'}</button>
         <button class="pill" data-act="open-divider">${icon('minus', 12, 2.4)}구분선</button>
-        <button class="pill add" data-act="toggle-add">${icon('plus', 12, 2.6)}추가</button>
+        <button class="pill" data-act="toggle-add">${icon('plus', 12, 2.4)}추가</button>
       </div>`;
   }
 

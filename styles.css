@@ -89,7 +89,6 @@ svg{display:block}
 }
 .pill:active{transform:scale(.96)}
 .pill.on{background:var(--lav-soft);color:#7458B8;border-color:#DCD3F7}
-.pill.add{background:var(--grad2);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(180,158,239,.32);padding:6px 12px;font-weight:650}
 .pill svg{flex-shrink:0}
 
 /* ── scroll area ── */

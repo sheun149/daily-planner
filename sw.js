@@ -27,10 +27,13 @@ self.addEventListener('fetch', event => {
 
   // pages: stale-while-revalidate — open instantly from cache, refresh in background
   if (req.mode === 'navigate') {
-    const network = fetch(req).then(res => {
+    const network = fetch(req.url, { cache: 'no-store', credentials: 'same-origin' }).then(res => {
       if (res && res.ok) {
         const copy = res.clone();
-        caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => { });
+        return caches.open(CACHE)
+          .then(c => c.put('./index.html', copy))
+          .catch(() => { })
+          .then(() => res);
       }
       return res;
     });

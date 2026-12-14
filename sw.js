@@ -1,5 +1,5 @@
 /* 데일리 플래너 service worker — offline shell + Web Push */
-const CACHE = 'daily-planner-v8';
+const CACHE = 'daily-planner-v9';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './push-config.js',
   './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'
@@ -25,15 +25,19 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  // pages: network first, fall back to cached shell (offline)
+  // pages: stale-while-revalidate — open instantly from cache, refresh in background
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req).then(res => {
+    const network = fetch(req).then(res => {
+      if (res && res.ok) {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => { });
-        return res;
-      }).catch(() => caches.match('./index.html').then(r => r || caches.match('./')))
+      }
+      return res;
+    });
+    event.respondWith(
+      caches.match('./index.html').then(cached => cached || network).catch(() => caches.match('./'))
     );
+    event.waitUntil(network.catch(() => { }));
     return;
   }
   // static assets: stale-while-revalidate

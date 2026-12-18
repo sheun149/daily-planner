@@ -823,10 +823,10 @@
   }
 
   /* ───────────── modals ───────────── */
-  const sheetWrap = (title, sub, body, extraHead = '') => `<div class="overlay" data-close="1">
+  const sheetWrap = (title, sub, body, extraHead = '', headCls = '') => `<div class="overlay" data-close="1">
     <div class="sheet" role="dialog" aria-modal="true">
       <div class="sheet-grab"></div>
-      <div class="sheet-head">
+      <div class="sheet-head${headCls ? ' ' + headCls : ''}">
         <div><div class="sheet-title">${title}</div>${sub ? `<div class="sheet-sub">${sub}</div>` : ''}</div>
         ${extraHead}<button class="x-btn" data-act="close-modal" aria-label="닫기">${icon('x', 16)}</button>
       </div>
@@ -928,7 +928,7 @@
           <input type="date" value="${f.recurUntil}" data-df="recurUntil" ${f.recurEndMode !== 'until' ? 'disabled' : ''}/></div>
       </div>` : ''}
       <div class="add-foot"><button class="g-btn" data-act="close-modal">취소</button><button class="p-btn" data-act="detail-save">저장</button></div>`;
-    return sheetWrap(dateBtn, '할 일 수정', body);
+    return sheetWrap(dateBtn, '할 일 수정', body, '', 'detail-head');
   }
 
   function memoHtml() {

@@ -299,6 +299,9 @@ svg{display:block}
   transition:background .14s,transform .1s;white-space:nowrap}
 .date-btn svg:first-child{color:var(--lav2);flex-shrink:0}
 .date-btn .date-cv{display:flex;color:var(--ink3);transition:transform .16s}
+/* 할 일 수정 시트 헤더 — 날짜 버튼과 '할 일 수정' 글씨 사이 세로 여백 */
+.sheet-head.detail-head .date-btn{margin-bottom:0}
+.sheet-head.detail-head .sheet-sub{margin-top:10px}
 .date-btn.open{background:var(--lav-soft);border-color:#DCD3F7}
 .date-btn.open .date-cv{transform:rotate(180deg)}
 .date-btn:active{transform:scale(.97)}

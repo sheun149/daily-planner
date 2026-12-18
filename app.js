@@ -38,6 +38,7 @@
     chksq: '<path d="M9 11.4l2.6 2.6L22 4.6"/><path d="M21 12.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
     sq: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/>',
     arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+    down: '<path d="M6 9l6 6 6-6"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/>',
     more: '<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/>',
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
@@ -105,6 +106,8 @@
     modalOpenedAt: 0,
     modalSeen: null,
     detailForm: null,
+    detailCalOpen: false,
+    detailCalMonth: new Date(),
     memoId: undefined,
     memoDraft: { title: '', text: '' },
     calMonth: new Date(),
@@ -506,19 +509,28 @@
     });
 
     els.list.querySelectorAll('.div-inner[data-divider]').forEach(el => {
-      let p = null, open = false, sx = 0;
+      let p = null, open = false, sx = 0, swiped = false;
       const setOpen = v => { open = v; el.classList.toggle('open', v); };
       el.addEventListener('pointerdown', e => {
         if (e.target.closest('[data-drag]')) return;
         p = { x: e.clientX, y: e.clientY, dir: null, ox: open ? -60 : 0 };
         sx = e.clientX;
+        swiped = false;
         try { el.setPointerCapture(e.pointerId); } catch (_) { }
       });
       el.addEventListener('pointermove', e => {
-        if (!p) return;
+        if (!p || swiped) return;
         const dx = e.clientX - p.x, dy = e.clientY - p.y;
         if (!p.dir && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) p.dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
         if (p.dir !== 'h') return;
+        /* 닫힌 구분선을 오른쪽으로 밀면 할 일 행처럼 내일로 이동 (왼쪽 스와이프 = 삭제 버튼 그대로) */
+        if (!open && p.ox === 0 && dx > SWIPE_X) {
+          swiped = true;
+          el.classList.add('flash');
+          moveTomorrow(el.dataset.divider);
+          if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { }
+          return;
+        }
         const t = Math.max(-64, Math.min(0, p.ox + (e.clientX - sx)));
         el.style.transition = 'none';
         el.style.transform = `translateX(${t}px)`;
@@ -526,6 +538,7 @@
       });
       const end = () => {
         if (!p) return;
+        if (swiped) { swiped = false; p = null; delete el.dataset.tx; return; }
         const t = Number(el.dataset.tx || 0);
         el.style.transition = '';
         el.style.transform = '';
@@ -752,6 +765,7 @@
     state.detailId = id;
     state.detailForm = {
       text: t.text, important: !!t.important, highlight: t.highlight || 'none',
+      date: t.date,
       reminderEnabled: !!t.reminderTime,
       reminderDate: t.reminderDate || t.date,
       reminderTime: t.reminderTime || '09:00',
@@ -762,6 +776,8 @@
       recurCount: (t.recurMeta && t.recurMeta.count) || 5,
       recurUntil: (t.recurMeta && t.recurMeta.until) || ''
     };
+    state.detailCalOpen = false;
+    state.detailCalMonth = parseKey(t.date);
     state.modal = 'detail';
     renderModals();
   }
@@ -772,18 +788,22 @@
     if (!item || !f) return;
     const text = (f.text || '').trim() || item.text;
     const wasR = !!item.recurringGroupId, willR = !!f.recurEnabled;
+    const newDate = f.date || item.date;
+    const moved = newDate !== item.date;
     let upd = Object.assign({}, item, {
       text, important: !!f.important, highlight: f.highlight || 'none',
+      date: newDate,
       reminderTime: f.reminderEnabled ? (f.reminderTime || null) : null,
-      reminderDate: f.reminderEnabled ? (f.reminderDate || item.date) : null,
+      reminderDate: f.reminderEnabled ? (f.reminderDate || newDate) : null,
       notified: false
     });
+    if (moved) upd.order = Date.now();
     let created = null;
     if (!wasR && willR) {
       const gid = uid();
       const meta = { unit: f.recurUnit, interval: Number(f.recurInterval) || 1, endMode: f.recurEndMode, count: Number(f.recurCount) || 1, until: f.recurUntil };
       upd.recurringGroupId = gid; upd.recurMeta = meta; upd.recurringLabel = rLbl(meta.unit, meta.interval);
-      const dates = genDates(item.date, meta.unit, meta.interval, meta.endMode, meta.count, meta.until);
+      const dates = genDates(newDate, meta.unit, meta.interval, meta.endMode, meta.count, meta.until);
       created = dates.slice(1).map((d, i) => ({
         id: uid(), text: upd.text, date: d, important: upd.important, completed: false, order: Date.now() + i,
         highlight: upd.highlight, reminderTime: upd.reminderTime, reminderDate: null, notified: false,
@@ -797,9 +817,9 @@
     saveTodos();
     syncJobFor(upd);
     if (created) created.forEach(syncJobFor);
-    state.modal = null; state.detailId = null;
+    state.modal = null; state.detailId = null; state.detailCalOpen = false;
     renderAll();
-    toast('저장했어요', 'check');
+    toast(moved ? `${fmtLong(newDate)}로 옮겼어요` : '저장했어요', moved ? 'arrow' : 'check');
   }
 
   /* ───────────── modals ───────────── */
@@ -848,12 +868,35 @@
     return sheetWrap('월간 달력', '날짜를 눌러 이동하세요', body);
   }
 
+  function detailCalHtml(selectedKey) {
+    const m = state.detailCalMonth, y = m.getFullYear(), mo = m.getMonth();
+    const first = new Date(y, mo, 1);
+    const cells = Array.from({ length: 42 }, (_, i) => addDays(startOfWeek(first), i));
+    const dm = dotMap();
+    return `<div class="dcal" id="detailCal" role="group" aria-label="날짜 선택">
+      <div class="cal-head">
+        <button class="icb" data-act="detail-cal-prev" aria-label="이전 달">${icon('left', 16)}</button>
+        <span class="cal-title">${y}년 ${MN[mo]}</span>
+        <button class="icb" data-act="detail-cal-next" aria-label="다음 달">${icon('right', 16)}</button></div>
+      <div class="cal-grid">${WD.map(w => `<div class="wd">${w}</div>`).join('')}</div>
+      <div class="cal-grid">${cells.map(d => {
+      const k = toKey(d), o = dm[k];
+      const dot = o && o.total ? `<i class="cal-dot${o.done >= o.total ? ' done' : ''}"></i>` : '';
+      return `<button class="cc${d.getMonth() !== mo ? ' dim' : ''}${k === selectedKey ? ' sel' : ''}${isSameDay(d, new Date()) ? ' tod' : ''}" data-act="detail-cal-pick" data-key="${k}" aria-label="${fmtLong(k)}">${d.getDate()}${dot}</button>`;
+    }).join('')}</div>
+      <div class="dcal-hint">날짜를 누르면 이 할 일이 그 날로 옮겨져요</div>
+    </div>`;
+  }
+
   function detailHtml() {
     const item = state.todos.find(t => t.id === state.detailId);
     if (!item) return '';
     const f = state.detailForm;
+    const curDate = f.date || item.date;
+    const dateBtn = `<button class="date-btn${state.detailCalOpen ? ' open' : ''}" type="button" data-act="detail-date-toggle" aria-expanded="${state.detailCalOpen ? 'true' : 'false'}" aria-label="날짜 변경: ${fmtLong(curDate)}">${icon('cal', 15, 2)}<span>${fmtLong(curDate)}</span><span class="date-cv">${icon('down', 13, 2.4)}</span></button>`;
     const HLS = [['none', '없음', '#fff'], ['yellow', '노랑', '#FEF6C9'], ['pink', '분홍', '#FDE7EF'], ['sky', '하늘', '#DEF2FD'], ['green', '연두', '#E3F8E3'], ['purple', '보라', '#EEE8FF']];
     const body = `
+      ${state.detailCalOpen ? detailCalHtml(curDate) : ''}
       <input class="add-in" id="detailText" value="${esc(f.text)}" style="margin-bottom:4px"/>
       <div class="chips">
         <button class="chip${f.important ? ' imp' : ''}" data-act="detail-imp">${icon('star', 11, 2)}중요</button>
@@ -885,7 +928,7 @@
           <input type="date" value="${f.recurUntil}" data-df="recurUntil" ${f.recurEndMode !== 'until' ? 'disabled' : ''}/></div>
       </div>` : ''}
       <div class="add-foot"><button class="g-btn" data-act="close-modal">취소</button><button class="p-btn" data-act="detail-save">저장</button></div>`;
-    return sheetWrap(fmtLong(item.date), '할 일 수정', body);
+    return sheetWrap(dateBtn, '할 일 수정', body);
   }
 
   function memoHtml() {
@@ -1036,7 +1079,7 @@
   }
 
   function closeModal() {
-    state.modal = null; state.detailId = null; state.memoId = undefined;
+    state.modal = null; state.detailId = null; state.detailCalOpen = false; state.memoId = undefined;
     state.pushMsg = null;
     renderModals();
   }
@@ -1509,9 +1552,22 @@
       case 'detail-recur': state.detailForm.recurEnabled = !state.detailForm.recurEnabled; renderModals(); break;
       case 'detail-remind':
         state.detailForm.reminderEnabled = !state.detailForm.reminderEnabled;
-        if (state.detailForm.reminderEnabled) { const it = state.todos.find(t => t.id === state.detailId); state.detailForm.reminderDate = state.detailForm.reminderDate || (it && it.date) || state.selDate; }
+        if (state.detailForm.reminderEnabled) { const it = state.todos.find(t => t.id === state.detailId); state.detailForm.reminderDate = state.detailForm.reminderDate || state.detailForm.date || (it && it.date) || state.selDate; }
         renderModals(); break;
       case 'detail-hl': state.detailForm.highlight = el.dataset.hl; renderModals(); break;
+      case 'detail-date-toggle':
+        state.detailCalOpen = !state.detailCalOpen;
+        if (state.detailCalOpen) state.detailCalMonth = parseKey(state.detailForm.date || state.selDate);
+        renderModals(); break;
+      case 'detail-cal-prev': state.detailCalMonth = addMonths(state.detailCalMonth, -1); renderModals(); break;
+      case 'detail-cal-next': state.detailCalMonth = addMonths(state.detailCalMonth, 1); renderModals(); break;
+      case 'detail-cal-pick': {
+        const df = state.detailForm, k = el.dataset.key, prev = df.date;
+        df.date = k;
+        if (!df.reminderDate || df.reminderDate === prev) df.reminderDate = k;
+        state.detailCalOpen = false;
+        renderModals(); break;
+      }
       case 'detail-save': saveDetail(); break;
       case 'detail-del': { const id = state.detailId; state.modal = null; delTodo(id); toast('삭제했어요', 'trash'); break; }
       case 'memo-new': openModal('memo'); break;

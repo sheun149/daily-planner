@@ -286,7 +286,10 @@
         <span class="tx${t.completed ? ' done' : ''}${hlClass(t)}">${esc(t.text)}</span>
         <div class="meta">${reminderBadge(t)}${t.recurringGroupId ? `<span class="badge lav">${icon('repeat', 9, 2.2)}${esc(t.recurringLabel || '반복')}</span>` : ''}</div>
       </div>
-      <button class="copy" data-act="copy" data-id="${t.id}" aria-label="복사">${icon('copy', 14, 1.8)}</button>
+      <div class="row-acts">
+        <button class="star${t.important ? ' on' : ''}" data-act="toggle-imp" data-id="${t.id}" aria-label="${t.important ? '중요한 일 해제' : '중요한 일로 표시'}" aria-pressed="${t.important ? 'true' : 'false'}">${icon('star', 14, 1.8)}</button>
+        <button class="copy" data-act="copy" data-id="${t.id}" aria-label="복사">${icon('copy', 14, 1.8)}</button>
+      </div>
     </div>`;
   }
 
@@ -701,6 +704,15 @@
     saveTodos();
     syncJobFor(t);
     renderAll();
+  }
+
+  function toggleImportant(id) {
+    const t = state.todos.find(x => x.id === id);
+    if (!t || t.type === 'divider') return;
+    t.important = !t.important;
+    saveTodos();
+    renderAll();
+    toast(t.important ? '중요한 일로 옮겼어요' : '중요한 일에서 뺐어요', 'star');
   }
 
   function moveTomorrow(id) {
@@ -1535,6 +1547,7 @@
       case 'add-cancel': state.addOpen = false; state.form = blankForm(); renderList(); renderSelBar(); renderDay(); break;
       case 'add-save': addTodo(); break;
       case 'toggle-todo': toggleTodo(el.dataset.id); break;
+      case 'toggle-imp': toggleImportant(el.dataset.id); break;
       case 'copy': copyText(el.dataset.id, el); break;
       case 'open-search': state.searchQ = ''; openModal('search'); break;
       case 'open-more': openModal('more'); break;

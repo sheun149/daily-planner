@@ -49,11 +49,169 @@
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6h.01"/>',
     moon: '<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     bookmark: '<path d="M6.5 3.6h11A1.9 1.9 0 0 1 19.4 5.5v15.3a.6.6 0 0 1-.93.5L12 17.4l-6.47 3.9a.6.6 0 0 1-.93-.5V5.5A1.9 1.9 0 0 1 6.5 3.6z"/>',
-    noteLine: '<rect x="4.6" y="3.6" width="14.8" height="16.8" rx="3.2"/><path d="M8.6 9.4h6.8M8.6 13.4h4.4"/>'
+    noteLine: '<rect x="4.6" y="3.6" width="14.8" height="16.8" rx="3.2"/><path d="M8.6 9.4h6.8M8.6 13.4h4.4"/>',
+    /* 음성 입력 (v13) */
+    mic: '<rect x="9" y="2.6" width="6" height="10.8" rx="3"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0"/><path d="M12 17.8v3.4"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="3.2" fill="currentColor" stroke="none"/>',
+    clock: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.1 1.9"/>',
+    sparkle: '<path d="M12 3.2l1.7 4.6 4.6 1.7-4.6 1.7L12 15.8l-1.7-4.6-4.6-1.7 4.6-1.7L12 3.2z"/><path d="M18.6 15.4l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8.8-2.1z"/>'
   };
   function icon(name, size = 18, sw = 1.9) {
     const p = P[name] || '';
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  }
+  function waveHtml(cls, n, max) {
+    let h = '';
+    for (let i = 0; i < n; i++) {
+      const v = 0.22 + 0.78 * Math.abs(Math.sin(i * 1.37 + 0.6) * Math.cos(i * 0.53 + 0.2));
+      const px = Math.round(4 + (max - 4) * v);
+      h += `<i style="height:${px}px;animation-delay:${((i % 7) * 0.09).toFixed(2)}s"></i>`;
+    }
+    return `<span class="${cls}" aria-hidden="true">${h}</span>`;
+  }
+  const fmtElapsed = sec => pad(Math.floor(sec / 60)) + ':' + pad(sec % 60);
+
+  /* ───────────── 음성 입력 · 한국어 자연어 파서 (v13) ───────────── */
+  /* 날짜: 오늘·내일·모레·글피, 이번주/다음주/다다음주 요일, 요일만, M월 D일, M/D, D일, N일 후, N주 후
+     시간: 오전/오후/아침/점심/저녁/밤/새벽 N시(반·M분), N시(반·M분), NN:NN → 알림 시간
+     중요: 중요(한), 별표, 꼭 → important
+     인식된 표현은 제목에서 덜어 내고, 남는 텍스트가 없으면 원문을 그대로 쓴다. */
+  const KO_HOUR = { 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10, 열한: 11, 열두: 12 };
+  const VP_PART = '(?:은|는|에|에는|에도|까지|부터|쯤)?';
+  function parseVoiceInput(raw) {
+    const heard = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let s = heard;
+    let date = null, time = null, important = false;
+    const cut = (re, fn) => {
+      const m = re.exec(s);
+      if (!m) return false;
+      if (fn(m) === false) return false;
+      s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
+      return true;
+    };
+    /* 1) 시간 */
+    const setTime = (h, mi, q) => {
+      if (!(h >= 0 && h <= 24) || !(mi >= 0 && mi <= 59)) return false;
+      if (q === '오전' || q === '아침' || q === '새벽') { if (h === 12) h = 0; }
+      else if (q === '오후' || q === '저녁' || q === '밤' || q === '점심') { if (h < 12) h += 12; }
+      else if (h >= 1 && h <= 6) h += 12;   /* 수식어 없이 '3시'라고 하면 보통 오후 */
+      if (h === 24) h = 0;
+      if (h > 23) return false;
+      time = pad(h) + ':' + pad(mi);
+      return true;
+    };
+    cut(/(오전|오후|아침|점심|저녁|밤|새벽)?\s*(\d{1,2}|열두|열한|열|아홉|여덟|일곱|여섯|다섯|네|세|두|한)\s*시(?!간)(?:\s*(반(?=\s|$|에|에는|에도|까지|부터|쯤|[,.]|$))|\s*(\d{1,2})\s*분)?\s*(?:에|에는|에도|까지|부터|쯤)?/, m => {
+      const h = /^\d+$/.test(m[2]) ? Number(m[2]) : (KO_HOUR[m[2]] != null ? KO_HOUR[m[2]] : -1);
+      let mi = 0;
+      if (m[3] === '반') mi = 30;
+      else if (m[4] != null) mi = Number(m[4]);
+      return setTime(h, mi, m[1] || '');
+    });
+    if (!time) {
+      cut(/(?:^|\s)(\d{1,2}):(\d{2})(?:\s*(?:에|에는|에도|까지|부터|쯤))?(?=\s|$)/, m => setTime(Number(m[1]), Number(m[2]), ''));
+    }
+    /* 2) 날짜 */
+    const at = (y, mo, da) => {
+      const dt = new Date(y, mo - 1, da);
+      return (dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === da) ? dt : null;
+    };
+    const setDate = d => { date = toKey(d); return true; };
+    const explicitDate = (mo, da) => {
+      let dt = at(today.getFullYear(), mo, da);
+      if (!dt) return false;
+      if (dt < today) dt = at(today.getFullYear() + 1, mo, da);
+      return dt ? setDate(dt) : false;
+    };
+    if (!date) {
+      cut(new RegExp('내일\\s*모레' + VP_PART), () => setDate(addDays(today, 2)));
+      if (!date) cut(new RegExp('글피' + VP_PART), () => setDate(addDays(today, 3)));
+      if (!date) cut(new RegExp('모레' + VP_PART), () => setDate(addDays(today, 2)));
+      if (!date) cut(new RegExp('(?:내일|명일)' + VP_PART), () => setDate(addDays(today, 1)));
+      if (!date) cut(new RegExp('(?:오늘|금일)' + VP_PART), () => setDate(today));
+    }
+    if (!date) {
+      /* M월 D일 */
+      cut(/(\d{1,2})\s*월\s*(\d{1,2})\s*일\s*(?:은|는|에|에는|에도|까지|부터|쯤)?/, m => {
+        const mo = Number(m[1]), da = Number(m[2]);
+        if (mo < 1 || mo > 12 || da < 1 || da > 31) return false;
+        return explicitDate(mo, da);
+      });
+    }
+    if (!date) {
+      /* M/D */
+      cut(/(?:^|\s)(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*(?:은|는|에|에는|까지|부터|쯤))?(?=\s|$)/, m => {
+        const mo = Number(m[1]), da = Number(m[2]);
+        if (mo < 1 || mo > 12 || da < 1 || da > 31) return false;
+        return explicitDate(mo, da);
+      });
+    }
+    if (!date) {
+      /* N일 후/뒤, N주 후/뒤 */
+      cut(/(\d{1,2})\s*일\s*(?:후|뒤)\s*(?:에|에는|쯤)?/, m => {
+        const n = Number(m[1]); return n >= 1 && n <= 60 ? setDate(addDays(today, n)) : false;
+      });
+    }
+    if (!date) {
+      cut(/(\d{1,2})\s*주\s*(?:후|뒤)\s*(?:에|에는|쯤)?/, m => {
+        const n = Number(m[1]); return n >= 1 && n <= 8 ? setDate(addDays(today, n * 7)) : false;
+      });
+    }
+    if (!date) {
+      /* 이번주/다음주/다다음주 + 요일 (앱 주간 바처럼 일요일 시작) */
+      cut(new RegExp('(이번|다음|다다음)\\s*주\\s*([일월화수목금토])\\s*요일\\s*' + VP_PART), m => {
+        const wd = '일월화수목금토'.indexOf(m[2]);
+        const off = m[1] === '이번' ? 0 : m[1] === '다음' ? 7 : 14;
+        return setDate(addDays(startOfWeek(today), off + wd));
+      });
+    }
+    if (!date) {
+      /* 요일만 — 오늘 포함 가장 가까운 해당 요일 */
+      cut(new RegExp('([일월화수목금토])\\s*요일\\s*' + VP_PART), m => {
+        const wd = '일월화수목금토'.indexOf(m[1]);
+        const diff = (wd - today.getDay() + 7) % 7;
+        return setDate(addDays(today, diff));
+      });
+    }
+    if (!date) {
+      cut(new RegExp('(다다음|다음)\\s*주\\s*' + VP_PART), m => setDate(addDays(today, m[1] === '다음' ? 7 : 14)));
+    }
+    if (!date) {
+      /* D일 — 이번 달 기준, 이미 지났으면 다음 달 */
+      cut(/(\d{1,2})\s*일\s*(?:은|는|에|에는|에도|까지|부터|쯤)?(?!\s*(?:동안|간|마다|씩|짜리|치|분|번))/, m => {
+        const da = Number(m[1]);
+        if (da < 1 || da > 31) return false;
+        const y = today.getFullYear(), mo0 = today.getMonth();
+        let dt = at(y, mo0 + 1, da);
+        if (!dt) return false;
+        if (da < today.getDate()) dt = at(y, mo0 + 2, da);
+        return dt ? setDate(dt) : false;
+      });
+    }
+    /* 3) 중요 */
+    const IR = /(?:중요(?:한|하게|해서|해|히|표시)?|별표(?:\s*표시)?|별\s*표시|꼭)/g;
+    const hitImp = IR.test(s);
+    IR.lastIndex = 0;
+    if (hitImp) { important = true; s = s.replace(IR, ' '); }
+    /* 4) 제목 정리 — 남는 텍스트가 없으면 원문 유지 */
+    let text = s.replace(/\s+/g, ' ').replace(/^[\s,·./~\-:;]+|[\s,·./~\-:;]+$/g, '').trim();
+    if (!text) text = heard;
+    return { heard, text, date, time, important };
+  }
+  function relDayLabel(k) {
+    const diff = Math.round((parseKey(k) - parseKey(todayKey())) / 86400000);
+    return diff === 0 ? '오늘' : diff === 1 ? '내일' : diff === 2 ? '모레' : diff === 3 ? '글피' : '';
+  }
+  function dateChipText(k) {
+    const rel = relDayLabel(k), d = parseKey(k);
+    return `${rel ? rel + ' ' : ''}${fmtShort(k)} (${WD[d.getDay()]})`;
+  }
+  function timeChipText(hhmm) {
+    const [h, m] = String(hhmm).split(':').map(Number);
+    const ampm = h < 12 ? '오전' : '오후';
+    let h12 = h % 12; if (!h12) h12 = 12;
+    return `${ampm} ${h12}:${pad(m || 0)}`;
   }
 
   /* ───────────── storage & state ───────────── */
@@ -65,6 +223,7 @@
   const blankForm = () => ({
     text: '', important: false, highlight: 'none',
     reminderEnabled: false, reminderDate: state.selDate, reminderTime: '09:00',
+    date: '',   /* 음성 인식으로 정해진 할 일 날짜 (비어 있으면 선택한 날) */
     recurEnabled: false, recurUnit: 'day', recurInterval: 1, recurEndMode: 'count', recurCount: 5, recurUntil: ''
   });
 
@@ -120,7 +279,9 @@
     pushSub: store.get('dp_push_sub', null),
     pushMsg: null,
     moveDate: '',
-    dividerAnchor: null
+    dividerAnchor: null,
+    voice: null,        /* 마지막 음성 인식 결과 { heard, text, date, time, important } */
+    mic: { on: false, elapsed: 0, interim: '' }
   };
   state.form = blankForm();
 
@@ -239,7 +400,7 @@
     renderAll();
   }
 
-  function resetSelection() { state.selMode = false; state.selIds = new Set(); state.addOpen = false; }
+  function resetSelection() { micClear(); state.voice = null; state.selMode = false; state.selIds = new Set(); state.addOpen = false; }
 
   /* ───────────── day header ───────────── */
   function renderDay() {
@@ -303,11 +464,30 @@
     </div>`;
   }
 
+  function voicePanelHtml() {
+    const f = state.form, v = state.voice;
+    if (!v) return '';
+    const chips = [];
+    if (v.date) chips.push(`<span class="pchip lav">${icon('cal', 10, 2)}${esc(dateChipText(v.date))}</span>`);
+    if (v.time) chips.push(`<span class="pchip sky${f.reminderEnabled ? '' : ' off'}">${icon('clock', 10, 2)}${esc(timeChipText(v.time))}</span>`);
+    if (v.important) chips.push(`<span class="pchip lav${f.important ? '' : ' off'}">${icon('star', 10, 2)}중요</span>`);
+    let h = `<div class="voice-panel">`
+      + `<div class="vp-row"><span class="vp-tag mic">${icon('mic', 10, 2)}들은 말</span><span class="vp-quote">“${esc(v.heard)}”</span></div>`;
+    if (chips.length) h += `<div class="vp-row"><span class="vp-tag aic">${icon('sparkle', 11, 1.8)}정리</span><span class="vp-chips">${chips.join('')}</span></div>`;
+    h += `</div>`;
+    return h;
+  }
+
   function addFormHtml() {
     const f = state.form;
+    const rec = !!state.mic.on;
     const HLS = [['none', '없음', '#fff'], ['yellow', '노랑', '#FEF6C9'], ['pink', '분홍', '#FDE7EF'], ['sky', '하늘', '#DEF2FD'], ['green', '연두', '#E3F8E3'], ['purple', '보라', '#EEE8FF']];
-    return `<div class="add-card">
-      <input class="add-in" id="addText" placeholder="할 일을 입력하세요" value="${esc(f.text)}" autocomplete="off" enterkeyhint="done"/>
+    return `<div class="add-card is-voice">
+      <div class="add-row${rec ? ' is-rec' : (state.voice ? ' is-focus' : '')}">
+        <input class="add-in" id="addText" placeholder="할 일을 입력하세요" value="${esc(f.text)}" autocomplete="off" enterkeyhint="done"/>
+        <button class="mic-ib${rec ? ' is-rec' : (state.voice ? ' on' : '')}" type="button" data-act="mic" aria-label="${rec ? '음성 인식 중지' : '음성으로 입력'}" aria-pressed="${rec ? 'true' : 'false'}">${rec ? icon('stop', 13, 2) : icon('mic', 16, 1.9)}</button>
+      </div>
+      ${rec ? `<div class="vrec-line"><span class="vrec-dot"></span>${waveHtml('wave rec', 14, 15)}<span class="vrec-tx" id="vrecTx">${esc(state.mic.interim || '듣는 중…')}</span><span class="vrec-time" id="vrecTime">${fmtElapsed(state.mic.elapsed)}</span></div>` : voicePanelHtml()}
       <div class="chips">
         <button class="chip${f.important ? ' imp' : ''}" data-act="form-imp">${icon('star', 11, 2)}중요</button>
         <button class="chip${f.recurEnabled ? ' on' : ''}" data-act="form-recur">${icon('repeat', 11, 2)}반복</button>
@@ -644,13 +824,168 @@
     renderAll();
   }
 
+  /* ───────────── 음성 입력 (Web Speech API · v13) ───────────── */
+  let recog = null, micStopping = false, micByUser = false, micErr = false, micNote = '';
+  let micFin = '', micInt = '', micHeard = false;
+  let micTick = null, micWatch = null;
+
+  function micClear() {
+    if (micTick) { clearInterval(micTick); micTick = null; }
+    if (micWatch) { clearTimeout(micWatch); micWatch = null; }
+    const r = recog; recog = null;
+    if (r) {
+      try { r.onstart = null; r.onresult = null; r.onerror = null; r.onend = null; } catch (_) { }
+      try { r.abort(); } catch (_) { }
+    }
+    micStopping = false; micByUser = false; micErr = false;
+    micFin = ''; micInt = ''; micHeard = false; micNote = '';
+    state.mic.on = false; state.mic.elapsed = 0; state.mic.interim = '';
+  }
+
+  function applyVoiceResult(heard) {
+    const p = parseVoiceInput(heard);
+    state.voice = p;
+    state.form.text = p.text;
+    state.form.important = !!p.important;
+    state.form.date = p.date || '';
+    state.form.reminderEnabled = !!p.time;
+    state.form.reminderTime = p.time || '09:00';
+    state.form.reminderDate = p.date || state.selDate;
+  }
+
+  /* 무음·멈춤 워치독 — 결과가 한 번도 안 오거나 확정 뒤 onend가 안 오면 스스로 마무리 */
+  function micArm(ms, final) {
+    if (micWatch) clearTimeout(micWatch);
+    micWatch = setTimeout(() => {
+      micWatch = null;
+      if (!recog || micStopping) return;
+      if (final) { micFinish('end'); return; }
+      micNote = '말소리가 들리지 않았어요 · 다시 눌러 말해 주세요';
+      micStop(false);
+    }, ms);
+  }
+
+  function micFinish(kind) {
+    if (!recog && !state.mic.on) return;
+    const heard = (micFin + ' ' + micInt).replace(/\s+/g, ' ').trim();
+    const had = micHeard && heard;
+    const note = micNote;
+    micClear();
+    if (had) {
+      applyVoiceResult(heard);
+      state.form._typed = true;   /* 결과를 보여 준 뒤 키보드가 튀어 오르지 않게 */
+      if (state.addOpen) renderList();
+      if (note) toast(note, 'info');
+      return;
+    }
+    if (state.addOpen) renderList();
+    if (note) toast(note, 'info');
+    else if (kind === 'user') toast('음성 인식을 멈췄어요', 'info');
+    else if (kind !== 'error') toast('잘 못 들었어요 · 다시 눌러 말해 주세요', 'info');
+  }
+
+  function micStop(byUser) {
+    if (!recog || micStopping) return;
+    micStopping = true; micByUser = !!byUser;
+    const r = recog;
+    try { r.stop(); } catch (_) { micFinish(byUser ? 'user' : 'end'); return; }
+    /* stop() 뒤 onend가 오지 않는 경우(iOS)를 대비한 2차 정리 */
+    setTimeout(() => { if (recog === r) micFinish(byUser ? 'user' : 'end'); }, 900);
+  }
+
+  function startMic() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('이 브라우저는 음성 인식을 지원하지 않아요 · 키보드로 입력해 주세요', 'info'); return; }
+    micClear();   /* iOS Safari는 인스턴스를 다시 쓰면 두 번째부터 결과를 못 준다 → 누를 때마다 새로 */
+    let r;
+    try { r = new SR(); } catch (_) { toast('마이크를 열 수 없어요 · 잠시 뒤 다시 눌러 주세요', 'info'); return; }
+    r.lang = 'ko-KR';
+    r.interimResults = true;
+    r.continuous = false;   /* 한 문장을 말하고 쉬면 자동으로 끝난다 */
+    r.maxAlternatives = 1;
+    recog = r;
+    state.mic.on = true; state.mic.elapsed = 0; state.mic.interim = '';
+    state.form._typed = true;   /* 녹을 중에는 입력칸으로 키보드가 올라오지 않게 */
+    const ae = document.activeElement;
+    if (ae && ae.id === 'addText' && ae.blur) ae.blur();   /* 녹을 중 키보드를 내려 패널을 보이게 */
+    renderList();
+    micTick = setInterval(() => {
+      if (!state.mic.on) return;
+      state.mic.elapsed++;
+      const el = document.getElementById('vrecTime');
+      if (el) el.textContent = fmtElapsed(state.mic.elapsed);
+    }, 1000);
+    micArm(7000, false);
+    const paint = () => {
+      const tx = (micFin + ' ' + micInt).replace(/\s+/g, ' ').trim();
+      state.mic.interim = tx;
+      const el = document.getElementById('vrecTx');
+      if (el) el.textContent = tx || '듣는 중…';
+    };
+    r.onstart = () => { if (recog === r) micArm(7000, false); };
+    r.onresult = ev => {
+      if (recog !== r) return;
+      micHeard = true;
+      const rs = (ev && ev.results) || [];
+      const fin = [], int = [];
+      for (let i = 0; i < rs.length; i++) {
+        const res = rs[i]; if (!res) continue;
+        const t = ((res[0] && res[0].transcript) || '').trim();
+        if (!t) continue;
+        (res.isFinal ? fin : int).push(t);
+      }
+      micFin = fin.join(' '); micInt = int.join(' ');
+      paint();
+      /* 확정 문장만 남았으면 자마 마무리(iOS가 onend를 안 보낼 때 대비) */
+      if (micFin && !micInt.replace(/\s+/g, '')) micArm(1200, true);
+      else micArm(7000, false);
+    };
+    r.onerror = ev => {
+      if (recog !== r) return;
+      const err = (ev && ev.error) || '';
+      const map = {
+        'not-allowed': '마이크 권한을 허용해 주세요 · 설정에서 마이크를 켜 주세요',
+        'service-not-allowed': '이 환경에서는 음성 인식을 쓸 수 없어요 · 키보드로 입력해 주세요',
+        'audio-capture': '마이크를 찾지 못했어요 · 통화·녹을 중인 앱이 있는지 확인해 주세요',
+        'network': '음성 인식 서버에 연결하지 못했어요 · 잠시 뒤 다시 눌러 주세요',
+        'no-speech': '잘 못 들었어요 · 다시 눌러 말해 주세요',
+        'aborted': ''
+      };
+      micNote = map[err] != null ? map[err] : '음성 인식을 마치지 못했어요 · 다시 눌러 주세요';
+      micErr = err !== 'aborted';
+      micStopping = true;
+      setTimeout(() => { if (recog === r) micFinish(micErr ? 'error' : 'user'); }, 350);
+    };
+    r.onend = () => {
+      if (recog !== r) return;
+      micFinish(micErr ? 'error' : (micByUser ? 'user' : 'end'));
+    };
+    try { r.start(); } catch (_) {
+      micClear();
+      if (state.addOpen) renderList();
+      toast('음성 인식을 시작할 수 없어요 · 잠시 뒤 다시 눌러 주세요', 'info');
+    }
+  }
+  function toggleMic() { if (state.mic.on) micStop(true); else startMic(); }
+
+  function voiceToastText(v, f) {
+    const parts = [];
+    if (v.date) parts.push(dateChipText(v.date));
+    if (v.time && f.reminderEnabled) parts.push(timeChipText(f.reminderEnabled && f.reminderTime ? f.reminderTime : v.time));
+    const imp = v.important && f.important;
+    if (!parts.length && !imp) return '할 일을 추가했어요';
+    if (imp) return (parts.length ? parts.join(' · ') + ' · ' : '') + '중요한 일로 추가했어요';
+    return parts.join(' · ') + ' · 추가했어요';
+  }
+
   /* ───────────── todo actions ───────────── */
   function addTodo() {
     const f = state.form;
     const text = (f.text || '').trim();
     if (!text) { document.getElementById('addText')?.focus(); return; }
+    const baseDate = f.date || state.selDate;
     if (f.recurEnabled) {
-      const dates = genDates(state.selDate, f.recurUnit, f.recurInterval, f.recurEndMode, f.recurCount, f.recurUntil);
+      const dates = genDates(baseDate, f.recurUnit, f.recurInterval, f.recurEndMode, f.recurCount, f.recurUntil);
       const gid = uid();
       const meta = { unit: f.recurUnit, interval: Number(f.recurInterval) || 1, endMode: f.recurEndMode, count: Number(f.recurCount) || 1, until: f.recurUntil };
       const label = rLbl(meta.unit, meta.interval), base = Date.now();
@@ -665,19 +1000,23 @@
       added.forEach(syncJobFor);
     } else {
       const t = {
-        id: uid(), text, date: state.selDate, important: f.important, highlight: f.highlight || 'none',
+        id: uid(), text, date: baseDate, important: f.important, highlight: f.highlight || 'none',
         completed: false, order: Date.now(), reminderTime: f.reminderEnabled ? (f.reminderTime || null) : null,
-        reminderDate: f.reminderEnabled ? (f.reminderDate || state.selDate) : null, notified: false,
+        reminderDate: f.reminderEnabled ? (f.reminderDate || baseDate) : null, notified: false,
         recurringGroupId: null, recurMeta: null, recurringLabel: null
       };
       state.todos = [...state.todos, t];
       saveTodos();
       syncJobFor(t);
     }
+    const voice = state.voice;
     state.form = blankForm();
+    micClear();
+    state.voice = null;
     state.addOpen = false;
+    if (voice && f.date && f.date !== state.selDate) { state.selDate = f.date; state.weekAnchor = parseKey(f.date); }
     renderAll();
-    toast('할 일을 추가했어요', 'check');
+    toast(voice ? voiceToastText(voice, f) : '할 일을 추가했어요', 'check');
   }
 
   function genDates(sk, unit, interval, endMode, count, untilKeyV) {
@@ -1519,6 +1858,7 @@
     switch (act) {
       case 'today':
         state.selDate = todayKey(); state.weekAnchor = new Date();
+        if (state.addOpen) { micClear(); state.voice = null; }
         state.addOpen = false; renderAll();
         toast('오늘로 돌아왔어요', 'cal');
         break;
@@ -1532,6 +1872,7 @@
       case 'toggle-select':
         state.selMode = !state.selMode;
         if (!state.selMode) state.selIds = new Set();
+        if (state.addOpen) { micClear(); state.voice = null; }
         state.addOpen = false;
         renderAll();
         break;
@@ -1539,13 +1880,15 @@
       case 'divider-add': addDivider(el.dataset.imp === '1'); break;
       case 'del-divider': delTodo(el.dataset.id); break;
       case 'toggle-add':
+        micClear(); state.voice = null;
         state.addOpen = !state.addOpen;
         state.form = blankForm();
         if (state.selMode) { state.selMode = false; state.selIds = new Set(); }
         renderAll();
         break;
-      case 'add-cancel': state.addOpen = false; state.form = blankForm(); renderList(); renderSelBar(); renderDay(); break;
+      case 'add-cancel': micClear(); state.voice = null; state.addOpen = false; state.form = blankForm(); renderList(); renderSelBar(); renderDay(); break;
       case 'add-save': addTodo(); break;
+      case 'mic': toggleMic(); break;
       case 'toggle-todo': toggleTodo(el.dataset.id); break;
       case 'toggle-imp': toggleImportant(el.dataset.id); break;
       case 'copy': copyText(el.dataset.id, el); break;
@@ -1558,7 +1901,10 @@
       case 'form-recur': state.form.recurEnabled = !state.form.recurEnabled; state.form._typed = true; renderList(); break;
       case 'form-remind':
         state.form.reminderEnabled = !state.form.reminderEnabled;
-        if (state.form.reminderEnabled) { state.form.reminderDate = state.selDate; if (!state.form.reminderTime) state.form.reminderTime = '09:00'; }
+        if (state.form.reminderEnabled) {
+          state.form.reminderDate = (state.voice && state.voice.date) || state.form.date || state.selDate;
+          if (!state.form.reminderTime) state.form.reminderTime = (state.voice && state.voice.time) || '09:00';
+        }
         state.form._typed = true; renderList(); break;
       case 'form-hl': state.form.highlight = el.dataset.hl; state.form._typed = true; renderList(); break;
       case 'detail-imp': state.detailForm.important = !state.detailForm.important; renderModals(); break;
@@ -1669,6 +2015,14 @@
   });
 
   /* ───────────── boot ───────────── */
+  /* 화면을 떠나거나 앱이 가려지면 마이크 세션을 확실히 끊는다 */
+  window.addEventListener('pagehide', () => { micClear(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && (state.mic.on || recog)) {
+      micClear();
+      if (state.addOpen) renderList();
+    }
+  });
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => { });

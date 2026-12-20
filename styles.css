@@ -129,6 +129,47 @@ svg{display:block}
 .p-btn:active{transform:scale(.97)}
 .p-btn:disabled{opacity:.45;box-shadow:none}
 
+/* ── 음성 입력 v13 (1안 · 입력창 안 마이크 버튼) ── */
+:root{--rec:#E45A6B;--rec-dk:#CF4254;--rec-soft:#FDEDEF;--rec-line:#F4BEC7}
+@keyframes wb{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1)}}
+@keyframes recPulse{0%,100%{box-shadow:0 0 0 0 rgba(228,90,107,.42)}55%{box-shadow:0 0 0 6px rgba(228,90,107,.13)}}
+.add-card.is-voice{padding:10px 13px 11px;margin:2px 0 10px}
+.add-card.is-voice .chips{margin-top:8px}
+.add-card.is-voice .hl-row{margin-top:8px}
+.add-card.is-voice .add-foot{margin-top:9px}
+.add-card.is-voice .mic-ib{margin-bottom:4px}
+.add-row{display:flex;align-items:center;gap:8px;border-bottom:1.5px solid #E4E1F2}
+.add-row .add-in{flex:1;min-width:0;width:auto;border-bottom:none;padding:7px 2px 9px}
+.add-row.is-focus,.add-row:focus-within{border-color:var(--lav2)}
+.add-row.is-rec{border-color:var(--rec-line)}
+.mic-ib{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+  background:var(--lav-soft);color:var(--lav3);transition:transform .12s,background .18s,box-shadow .18s}
+.mic-ib.on{background:var(--grad2);color:#fff;box-shadow:0 3px 10px rgba(160,142,230,.36)}
+.mic-ib.is-rec{background:var(--rec);color:#fff;box-shadow:0 3px 10px rgba(228,90,107,.36);animation:recPulse 1.2s ease-in-out infinite}
+.mic-ib:active{transform:scale(.92)}
+.voice-panel{margin-top:9px;background:#fff;border:1px solid #F0EEF9;border-radius:11px;padding:8px 10px;
+  display:flex;flex-direction:column;gap:6px;animation:pop .16s ease}
+.vp-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.vp-tag{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:750;color:var(--ink3);letter-spacing:-.1px;white-space:nowrap}
+.vp-tag.mic svg{color:var(--rec);flex-shrink:0}
+.vp-tag.aic svg{color:var(--lav3);flex-shrink:0}
+.vp-quote{font-size:11.5px;font-weight:600;color:var(--ink2);letter-spacing:-.12px;line-height:1.4}
+.vp-chips{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.pchip{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 8px;border-radius:999px;
+  font-size:10.5px;font-weight:700;letter-spacing:-.12px;white-space:nowrap;line-height:1}
+.pchip svg{flex-shrink:0}
+.pchip.lav{background:var(--lav-soft);color:#7458B8}
+.pchip.sky{background:var(--sky-soft);color:#2F7BAE}
+.pchip.off{opacity:.4}
+.wave{display:inline-flex;align-items:center;justify-content:center;gap:2px;flex-shrink:0}
+.wave i{display:block;width:2.5px;border-radius:99px;background:linear-gradient(180deg,#B8AEEF,#7AB8E6);animation:wb 1.05s ease-in-out infinite;transform-origin:center}
+.wave.rec i{background:linear-gradient(180deg,#F08B98,#E45A6B)}
+.vrec-line{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:10.5px;font-weight:750;color:var(--rec-dk);letter-spacing:-.1px}
+.vrec-dot{width:5px;height:5px;border-radius:50%;background:var(--rec);flex-shrink:0}
+.vrec-line .wave{margin:0 2px}
+.vrec-tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.vrec-time{margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;font-weight:700;color:var(--ink2);letter-spacing:.02em;flex-shrink:0}
+
 /* ── section labels ── */
 .sec{display:flex;align-items:center;gap:6px;margin:8px 0 4px}
 .sec-badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;background:var(--sky-soft);color:#3A7EB5;letter-spacing:-.1px}

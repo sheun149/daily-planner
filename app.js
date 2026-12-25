@@ -434,11 +434,16 @@
 
   function todoRow(t, section) {
     if (state.selMode) {
+      /* v17 — 일반 행과 같은 골격(sel-grip 16px = grip 자리 · check · row-main+meta · row-acts 자리)으로 렌더해
+         행 높이·세로 위치·긴 제목 줄바꿈까지 일반 모드와 똑같이 유지한다. 선택 체크박스(.sel-check)는 CSS 로 grip 자리 위에 절대 배치.
+         오른쪽 .sel-acts 는 별표·복사 자리(54px)만 잡는 빈 자리표시 — 별표·복사 버튼은 선택모드에서 없다(v12). */
       const on = state.selIds.has(t.id);
       return `<div class="sel-row${on ? ' selected' : ''}" data-id="${t.id}">
+        <span class="sel-grip" aria-hidden="true"></span>
         <div class="sel-check${on ? ' on' : ''}"><span class="sc-off">${icon('sq', 19, 1.8)}</span><span class="sc-on">${icon('chksq', 19, 2)}</span></div>
         <div class="check${t.completed ? ' done' : ''}">${t.completed ? icon('check', 12, 3.2) : ''}</div>
-        <div class="row-main"><span class="tx${t.completed ? ' done' : ''}${hlClass(t)}">${esc(t.text)}</span></div>
+        <div class="row-main"><span class="tx${t.completed ? ' done' : ''}${hlClass(t)}">${esc(t.text)}</span><div class="meta">${reminderBadge(t)}${t.recurringGroupId ? `<span class="badge lav">${icon('repeat', 9, 2.2)}${esc(t.recurringLabel || '반복')}</span>` : ''}</div></div>
+        <span class="sel-acts" aria-hidden="true"></span>
       </div>`;
     }
     return `<div class="row" data-id="${t.id}" data-sec="${section}">
@@ -584,7 +589,6 @@
     const norm = all.filter(t => !t.important);
     const dayNotes = state.notes.filter(n => n.date === state.selDate);
     let html = '';
-    if (state.selMode) html += `<div class="sel-hint"><span class="hi-ic">${icon('updown', 14, 2.4)}</span><span>체크박스를 위아래로 쓸어 여러 개 선택</span></div>`;
     if (state.addOpen) html += addFormHtml();
     const hasContent = all.length || dayNotes.length;
     if (!hasContent && !state.addOpen) {

@@ -215,7 +215,7 @@ svg{display:block}
 .hl-yellow{background:#FEF9D7}.hl-pink{background:#FDE7EF}.hl-sky{background:#E3F4FD}.hl-green{background:#E3F8E3}.hl-purple{background:#EEE8FF}
 .tx.done .hl{opacity:.55}
 
-/* ── selection mode (v14 — 체크 열만 드래그 · v15 점선 가이드 제거) ── */
+/* ── selection mode (v14 — 체크 열만 드래그 · v15 점선 가이드 제거 · v16 체크만 표시) ── */
 .sel-hint{display:flex;align-items:center;gap:9px;margin:2px 0 8px;padding:9px 12px;border-radius:14px;
   background:var(--memo);border:1.5px solid #E4DFF8;color:#5647B5;font-size:12.5px;font-weight:700;letter-spacing:-.15px;
   line-height:1.35;-webkit-user-select:none;user-select:none}
@@ -226,15 +226,18 @@ svg{display:block}
   white-space:nowrap;flex-shrink:0}
 .sel-scroll-tag svg{flex-shrink:0}
 .sel-row{display:flex;align-items:center;gap:8px;padding:1px 2px 1px 0;min-height:40px;cursor:pointer;
-  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:14px;touch-action:pan-y;
-  transition:background .12s,box-shadow .12s}
-.sel-row.selected{background:#F4F2FD;box-shadow:inset 0 0 0 1.5px #DED7F7}
-.sel-check{width:36px;height:38px;display:flex;align-items:center;justify-content:center;color:#C6C1DE;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:14px;touch-action:pan-y}
+/* v16 — 선택 행 전체 박스(배경·테두리·그림자) 없음: 앞 체크박스만 채워진 체크로 표시 */
+.sel-row.selected{background:transparent;box-shadow:none;border:none}
+.sel-check{position:relative;width:36px;height:38px;display:flex;align-items:center;justify-content:center;color:#C6C1DE;
   flex-shrink:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.sel-check.on{color:var(--lav2)}
 .sel-check .sc-on{display:none}
 .sel-check.on .sc-off{display:none}
-.sel-check.on .sc-on{display:block}
+.sel-check.on .sc-on{display:none}
+.sel-check.on{color:#fff}
+.sel-check.on::before{content:"";width:24px;height:24px;border-radius:8px;background:#6E60DD;box-shadow:0 2px 6px rgba(110,96,221,.30)}
+.sel-check.on::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:11.5px;border:solid #fff;
+  border-width:0 2.4px 2.4px 0;border-radius:1px;transform:translate(-50%,-58%) rotate(43deg)}
 .sel-row .row-main{touch-action:pan-y}
 .sel-cnt{font-size:11px;font-weight:700;color:var(--lav2)}
 

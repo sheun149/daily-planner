@@ -215,7 +215,7 @@ svg{display:block}
 .hl-yellow{background:#FEF9D7}.hl-pink{background:#FDE7EF}.hl-sky{background:#E3F4FD}.hl-green{background:#E3F8E3}.hl-purple{background:#EEE8FF}
 .tx.done .hl{opacity:.55}
 
-/* ── selection mode (v14 — 체크 열만 드래그) ── */
+/* ── selection mode (v14 — 체크 열만 드래그 · v15 점선 가이드 제거) ── */
 .sel-hint{display:flex;align-items:center;gap:9px;margin:2px 0 8px;padding:9px 12px;border-radius:14px;
   background:var(--memo);border:1.5px solid #E4DFF8;color:#5647B5;font-size:12.5px;font-weight:700;letter-spacing:-.15px;
   line-height:1.35;-webkit-user-select:none;user-select:none}
@@ -225,11 +225,11 @@ svg{display:block}
   border:1px dashed #CDC6F0;background:#FBFAFE;color:#7B6EE0;font-size:10px;font-weight:700;letter-spacing:-.1px;
   white-space:nowrap;flex-shrink:0}
 .sel-scroll-tag svg{flex-shrink:0}
-.sel-row{display:flex;align-items:center;gap:8px;padding:1px 4px 1px 8px;margin-left:-8px;min-height:40px;cursor:pointer;
+.sel-row{display:flex;align-items:center;gap:8px;padding:1px 2px 1px 0;min-height:40px;cursor:pointer;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:14px;touch-action:pan-y;
   transition:background .12s,box-shadow .12s}
 .sel-row.selected{background:#F4F2FD;box-shadow:inset 0 0 0 1.5px #DED7F7}
-.sel-check{width:36px;height:38px;margin-left:-4px;display:flex;align-items:center;justify-content:center;color:#C6C1DE;
+.sel-check{width:36px;height:38px;display:flex;align-items:center;justify-content:center;color:#C6C1DE;
   flex-shrink:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sel-check.on{color:var(--lav2)}
 .sel-check .sc-on{display:none}
@@ -237,9 +237,6 @@ svg{display:block}
 .sel-check.on .sc-on{display:block}
 .sel-row .row-main{touch-action:pan-y}
 .sel-cnt{font-size:11px;font-weight:700;color:var(--lav2)}
-.rows.sel-rows{position:relative}
-.rows.sel-rows::before{content:"";position:absolute;left:-8px;top:2px;bottom:2px;width:44px;
-  border:1.5px dashed #C9C0F2;border-radius:14px;pointer-events:none;z-index:1}
 
 /* ── divider ── */
 .div-row{position:relative;overflow:hidden;margin:1px 0;border-radius:8px}

@@ -39,6 +39,7 @@
     sq: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/>',
     arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>',
     down: '<path d="M6 9l6 6 6-6"/>',
+    updown: '<path d="M8.5 9.5L12 6l3.5 3.5M8.5 14.5L12 18l3.5-3.5"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/>',
     more: '<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/>',
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
@@ -400,7 +401,7 @@
     renderAll();
   }
 
-  function resetSelection() { micClear(); state.voice = null; state.selMode = false; state.selIds = new Set(); state.addOpen = false; }
+  function resetSelection() { micClear(); state.voice = null; state.selMode = false; state.selIds = new Set(); state.addOpen = false; clearSelDrag(); }
 
   /* ───────────── day header ───────────── */
   function renderDay() {
@@ -434,8 +435,8 @@
   function todoRow(t, section) {
     if (state.selMode) {
       const on = state.selIds.has(t.id);
-      return `<div class="sel-row" data-id="${t.id}">
-        <div class="sel-check${on ? ' on' : ''}">${on ? icon('chksq', 19, 2) : icon('sq', 19, 1.8)}</div>
+      return `<div class="sel-row${on ? ' selected' : ''}" data-id="${t.id}">
+        <div class="sel-check${on ? ' on' : ''}"><span class="sc-off">${icon('sq', 19, 1.8)}</span><span class="sc-on">${icon('chksq', 19, 2)}</span></div>
         <div class="check${t.completed ? ' done' : ''}">${t.completed ? icon('check', 12, 3.2) : ''}</div>
         <div class="row-main"><span class="tx${t.completed ? ' done' : ''}${hlClass(t)}">${esc(t.text)}</span></div>
       </div>`;
@@ -576,26 +577,30 @@
   }
 
   function renderList() {
+    clearSelDrag();
     els.list.style.paddingBottom = '';
     const all = dayTodos(state.selDate);
     const imp = all.filter(t => t.important);
     const norm = all.filter(t => !t.important);
     const dayNotes = state.notes.filter(n => n.date === state.selDate);
     let html = '';
+    if (state.selMode) html += `<div class="sel-hint"><span class="hi-ic">${icon('updown', 14, 2.4)}</span><span>체크박스를 위아래로 쓸어 여러 개 선택</span></div>`;
     if (state.addOpen) html += addFormHtml();
     const hasContent = all.length || dayNotes.length;
     if (!hasContent && !state.addOpen) {
       html += `<div class="empty"><div class="ring">${icon('check', 26, 1.8)}</div>
         <p>오늘의 할 일을 적어 보세요<span>완료하면 점이 초록색으로 바뀌어요</span></p></div>`;
     }
+    const secTag = state.selMode ? `<span class="sel-scroll-tag">${icon('updown', 10, 2.2)}글씨 영역: 화면 스크롤</span>` : '';
+    const rowsCls = state.selMode ? 'rows sel-rows' : 'rows';
     if (imp.length) {
-      html += `<div class="sec imp"><span class="sec-badge">${icon('star', 11, 2)}중요한 일</span><span class="cnt">${imp.filter(t => t.type !== 'divider').length}</span></div><div class="rows" data-sec="imp">`;
+      html += `<div class="sec imp"><span class="sec-badge">${icon('star', 11, 2)}중요한 일</span><span class="cnt">${imp.filter(t => t.type !== 'divider').length}</span>${secTag}</div><div class="${rowsCls}" data-sec="imp">`;
       html += imp.map(t => t.type === 'divider' ? dividerRow(t) : todoRow(t, 'imp')).join('');
       html += `</div>`;
     }
     if (imp.length && norm.length) html += `<div class="sec-gap"></div>`;
     if (norm.length) {
-      html += `<div class="sec"><span class="sec-badge">${icon('list', 11, 2)}할 일</span><span class="cnt">${norm.filter(t => t.type !== 'divider').length}</span></div><div class="rows" data-sec="norm">`;
+      html += `<div class="sec"><span class="sec-badge">${icon('list', 11, 2)}할 일</span><span class="cnt">${norm.filter(t => t.type !== 'divider').length}</span>${secTag}</div><div class="${rowsCls}" data-sec="norm">`;
       html += norm.map(t => t.type === 'divider' ? dividerRow(t) : todoRow(t, 'norm')).join('');
       html += `</div>`;
     }
@@ -775,41 +780,105 @@
       el.addEventListener('pointercancel', end);
     });
 
-    if (state.selMode) {
-      let p = null, painting = false, last = null, adding = true;
-      els.list.querySelectorAll('.sel-row').forEach(el => {
-        el.addEventListener('pointerdown', e => {
-          p = { x: e.clientX, y: e.clientY, moved: false };
-          painting = false;
-          last = el.dataset.id;
-          adding = !state.selIds.has(last);
-          try { el.setPointerCapture(e.pointerId); } catch (_) { }
-        });
-        el.addEventListener('pointermove', e => {
-          if (!p) return;
-          if (!p.moved && (Math.abs(e.clientX - p.x) > 10 || Math.abs(e.clientY - p.y) > 10)) {
-            p.moved = true;
-            painting = true;
-            applySel(last, adding);
-          }
-          if (!painting) return;
-          const t = document.elementFromPoint(e.clientX, e.clientY);
-          const row = t && t.closest('.sel-row');
-          if (!row) return;
-          const id = row.dataset.id;
-          if (id === last) return;
-          last = id;
-          applySel(id, adding);
-        });
-        /* 선택 토글도 click 으로 처리한다 — 안드로이드에서 pointercancel 이 나도 탭이 살아남는다 */
-        el.addEventListener('pointerup', () => { p = null; });
-        el.addEventListener('pointercancel', () => { p = null; });
-        el.addEventListener('click', () => {
-          if (painting) { painting = false; return; }
-          applySel(el.dataset.id, !state.selIds.has(el.dataset.id));
-        });
-      });
+    bindSelList();
+  }
+
+  /* ── 선택이동(v14) — 체크 열만 드래그해서 여러 개 선택 ──
+     · setPointerCapture 는 쓰지 않는다(안드로이드에서 탭·히트테스트가 씹힘).
+     · 드래그는 .sel-check(왼쪽 체크 열)에서 시작한 것만 인정한다 — 글씨 영역(.row-main, touch-action: pan-y)에서
+       시작하면 브라우저가 그대로 세로 스크롤한다.
+     · .sel-check 는 touch-action: none + iOS Safari 대비 touchmove(preventDefault) 로 스크롤을 막는다.
+     · 이동 중 실제 행은 elementFromPoint 로 찾고, 빠르게 쓸어도 6px 간격으로 훑어 중간 행을 건너뛰지 않는다. */
+  let selDrag = null;            /* { pid, startId, adding, sx, sy, lx, ly, lastId, painting } */
+  let selSuppressClick = false;  /* 드래그 뒤 따라오는 click 한 번 무시 */
+  let selSuppressTimer = null;
+  const SEL_SLOP = 6;
+
+  function clearSelDrag() {
+    if (selSuppressTimer) { clearTimeout(selSuppressTimer); selSuppressTimer = null; }
+    selDrag = null;
+    selSuppressClick = false;
+  }
+
+  function selMoveTo(x, y) {
+    const d = selDrag;
+    if (!d) return;
+    if (!d.painting) {
+      if (Math.abs(x - d.sx) <= SEL_SLOP && Math.abs(y - d.sy) <= SEL_SLOP) return;
+      d.painting = true;
+      selSuppressClick = true;
+      applySel(d.startId, d.adding);
     }
+    const dist = Math.hypot(x - d.lx, y - d.ly);
+    const n = Math.max(1, Math.ceil(dist / 6));
+    for (let i = 1; i <= n; i++) {
+      const t = document.elementFromPoint(d.lx + (x - d.lx) * i / n, d.ly + (y - d.ly) * i / n);
+      const row = t && t.closest ? t.closest('.sel-row') : null;
+      if (!row) continue;
+      const id = row.dataset.id;
+      if (id === d.lastId) continue;
+      d.lastId = id;
+      applySel(id, d.adding);
+    }
+    d.lx = x; d.ly = y;
+  }
+
+  function bindSelList() {
+    if (els.list._selBound) return;
+    els.list._selBound = true;
+
+    els.list.addEventListener('pointerdown', e => {
+      if (!state.selMode || !e.isPrimary) return;
+      if (selSuppressTimer) { clearTimeout(selSuppressTimer); selSuppressTimer = null; }
+      selSuppressClick = false;
+      const chk = e.target.closest && e.target.closest('.sel-check');
+      if (!chk) return;   /* 글씨 영역·여백에서 시작 → 선택 드래그 아님(화면 스크롤) */
+      const row = chk.closest('.sel-row');
+      if (!row) return;
+      selDrag = {
+        pid: e.pointerId, startId: row.dataset.id, adding: !state.selIds.has(row.dataset.id),
+        sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, lastId: row.dataset.id, painting: false
+      };
+    });
+
+    window.addEventListener('pointermove', e => {
+      if (!selDrag || e.pointerId !== selDrag.pid) return;
+      selMoveTo(e.clientX, e.clientY);
+    });
+    const selEnd = e => {
+      if (!selDrag || e.pointerId !== selDrag.pid) return;
+      const painted = selDrag.painting;
+      selDrag = null;
+      if (painted) {
+        if (selSuppressTimer) clearTimeout(selSuppressTimer);
+        selSuppressTimer = setTimeout(() => { selSuppressClick = false; selSuppressTimer = null; }, 450);
+      }
+    };
+    window.addEventListener('pointerup', selEnd);
+    window.addEventListener('pointercancel', selEnd);
+
+    /* iOS Safari 가 체크 열 드래그를 스크롤로 가져가지 못하게 */
+    els.list.addEventListener('touchmove', e => {
+      if (!selDrag) return;
+      if (e.cancelable) e.preventDefault();
+      const t = e.touches && e.touches[0];
+      if (t) selMoveTo(t.clientX, t.clientY);
+    }, { passive: false });
+
+    /* 선택 토글은 click 으로 처리한다 — 안드로이드에서 pointercancel 이 나도 탭이 살아남는다.
+       드래그로 여러 개를 쓸어 고른 뒤 따라오는 click 은 한 번만 삼킨다. */
+    els.list.addEventListener('click', e => {
+      if (!state.selMode) return;
+      if (selSuppressClick) {
+        selSuppressClick = false;
+        if (selSuppressTimer) { clearTimeout(selSuppressTimer); selSuppressTimer = null; }
+        e.preventDefault(); e.stopPropagation();
+        return;
+      }
+      const row = e.target.closest && e.target.closest('.sel-row');
+      if (!row) return;
+      applySel(row.dataset.id, !state.selIds.has(row.dataset.id));
+    }, true);
   }
 
   function reorder(id, sec, shift) {
@@ -1083,8 +1152,9 @@
     if (want) state.selIds.add(id); else state.selIds.delete(id);
     const row = els.list.querySelector(`.sel-row[data-id="${id}"]`);
     if (row) {
+      row.classList.toggle('selected', want);
       const c = row.querySelector('.sel-check');
-      if (c) { c.classList.toggle('on', want); c.innerHTML = want ? icon('chksq', 19, 2) : icon('sq', 19, 1.8); }
+      if (c) c.classList.toggle('on', want);
     }
     renderSelBar();
   }
@@ -1464,9 +1534,10 @@
       bar.id = 'selbar'; bar.className = 'selbar';
       els.app.appendChild(bar);
     }
+    const defMove = toKey(addDays(parseKey(state.selDate), 1));
     bar.innerHTML = `<span class="n">${state.selIds.size}개 선택됨</span>
       <button class="sb-btn go" data-act="sel-tomorrow">내일로</button>
-      <input type="date" id="moveDate" value="${state.moveDate || ''}"/>
+      <input type="date" id="moveDate" value="${state.moveDate || defMove}"/>
       <button class="sb-btn go" data-act="sel-move">이동</button>
       <button class="sb-btn" data-act="sel-cancel">취소</button>`;
     const md = document.getElementById('moveDate');
@@ -1953,7 +2024,7 @@
     if (el.dataset.act.startsWith('sel-')) {
       if (act === 'sel-cancel') { state.selMode = false; state.selIds = new Set(); renderAll(); }
       else if (act === 'sel-tomorrow') moveSelected(toKey(addDays(parseKey(state.selDate), 1)));
-      else if (act === 'sel-move') moveSelected(state.moveDate);
+      else if (act === 'sel-move') moveSelected(state.moveDate || toKey(addDays(parseKey(state.selDate), 1)));
     }
   });
 

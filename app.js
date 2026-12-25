@@ -39,7 +39,6 @@
     sq: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/>',
     arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>',
     down: '<path d="M6 9l6 6 6-6"/>',
-    updown: '<path d="M8.5 9.5L12 6l3.5 3.5M8.5 14.5L12 18l3.5-3.5"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/>',
     more: '<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/>',
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
@@ -595,16 +594,15 @@
       html += `<div class="empty"><div class="ring">${icon('check', 26, 1.8)}</div>
         <p>오늘의 할 일을 적어 보세요<span>완료하면 점이 초록색으로 바뀌어요</span></p></div>`;
     }
-    const secTag = state.selMode ? `<span class="sel-scroll-tag">${icon('updown', 10, 2.2)}글씨 영역: 화면 스크롤</span>` : '';
     const rowsCls = state.selMode ? 'rows sel-rows' : 'rows';
     if (imp.length) {
-      html += `<div class="sec imp"><span class="sec-badge">${icon('star', 11, 2)}중요한 일</span><span class="cnt">${imp.filter(t => t.type !== 'divider').length}</span>${secTag}</div><div class="${rowsCls}" data-sec="imp">`;
+      html += `<div class="sec imp"><span class="sec-badge">${icon('star', 11, 2)}중요한 일</span><span class="cnt">${imp.filter(t => t.type !== 'divider').length}</span></div><div class="${rowsCls}" data-sec="imp">`;
       html += imp.map(t => t.type === 'divider' ? dividerRow(t) : todoRow(t, 'imp')).join('');
       html += `</div>`;
     }
     if (imp.length && norm.length) html += `<div class="sec-gap"></div>`;
     if (norm.length) {
-      html += `<div class="sec"><span class="sec-badge">${icon('list', 11, 2)}할 일</span><span class="cnt">${norm.filter(t => t.type !== 'divider').length}</span>${secTag}</div><div class="${rowsCls}" data-sec="norm">`;
+      html += `<div class="sec"><span class="sec-badge">${icon('list', 11, 2)}할 일</span><span class="cnt">${norm.filter(t => t.type !== 'divider').length}</span></div><div class="${rowsCls}" data-sec="norm">`;
       html += norm.map(t => t.type === 'divider' ? dividerRow(t) : todoRow(t, 'norm')).join('');
       html += `</div>`;
     }

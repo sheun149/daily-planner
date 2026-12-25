@@ -215,11 +215,7 @@ svg{display:block}
 .hl-yellow{background:#FEF9D7}.hl-pink{background:#FDE7EF}.hl-sky{background:#E3F4FD}.hl-green{background:#E3F8E3}.hl-purple{background:#EEE8FF}
 .tx.done .hl{opacity:.55}
 
-/* ── selection mode (v14 — 체크 열만 드래그 · v15 점선 가이드 제거 · v16 체크만 표시 · v17 행 높이·여백 일반 모드와 동일, 힌트 제거) ── */
-.sel-scroll-tag{display:inline-flex;align-items:center;gap:3px;margin-left:auto;padding:3px 8px;border-radius:999px;
-  border:1px dashed #CDC6F0;background:#FBFAFE;color:#7B6EE0;font-size:10px;font-weight:700;letter-spacing:-.1px;
-  white-space:nowrap;flex-shrink:0}
-.sel-scroll-tag svg{flex-shrink:0}
+/* ── selection mode (v14 — 체크 열만 드래그 · v15 점선 가이드 제거 · v16 체크만 표시 · v17 행 높이·여백 일반 모드와 동일, 힌트 제거 · v18 스크롤 태그 제거) ── */
 /* v17 — 선택 모드 행을 일반 행(.row)과 같은 여백·높이로: padding 3.5px·min-height 30·내용 24px(grip과 같은 sel-grip 자리) → 행 높이·간격·세로 위치가 1px도 안 변한다.
    체크 열(.sel-check)은 흐름에서 빼고(position:absolute) grip 자리 위에 36×행높이 터치 타깃으로 얹어 행 높이를 키우지 않는다.
    오른쪽 .sel-acts(54px)는 일반 행의 별표·복사(.row-acts) 자리만 잡아 긴 제목 줄바꿈까지 같게 유지(버튼은 선택모드에서 숨김). */
